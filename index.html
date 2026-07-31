@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEC+ DRILL // SY0-701</title>
+<style>
+  :root{
+    --bg:#0a0d12;
+    --panel:#121821;
+    --panel-alt:#1a232d;
+    --border:#26313c;
+    --border-bright:#37475a;
+    --text:#d7e2ea;
+    --text-dim:#7c8b99;
+    --text-dimmer:#4d5a66;
+    --cyan:#4dd8c4;
+    --cyan-dim:#2a5f57;
+    --amber:#e8a83c;
+    --green:#3ecf6e;
+    --red:#e5484d;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top left, rgba(77,216,196,0.05), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(232,168,60,0.04), transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+  .scanlines{
+    position:fixed;inset:0;pointer-events:none;z-index:1;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+    mix-blend-mode:overlay;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001s !important; transition-duration:0.001s !important;}
+  }
+  .wrap{max-width:900px;margin:0 auto;position:relative;z-index:2;}
+
+  .boot-line{
+    font-size:12px;color:var(--cyan-dim);letter-spacing:0.5px;margin-bottom:6px;
+  }
+  .boot-line .cursor{
+    display:inline-block;width:8px;height:14px;background:var(--cyan);
+    margin-left:4px;vertical-align:-2px;
+    animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
+
+  header h1{
+    font-size:22px;letter-spacing:1px;margin:0 0 4px;color:var(--text);
+    text-transform:uppercase;
+  }
+  header h1 span{color:var(--cyan);}
+  header p.sub{color:var(--text-dim);font-size:13px;margin:0 0 20px;}
+
+  nav.tabs{
+    display:flex;gap:2px;margin-bottom:20px;border:1px solid var(--border);
+    border-radius:6px;overflow:hidden;background:var(--panel);
+  }
+  nav.tabs button{
+    flex:1;padding:12px 10px;background:transparent;border:none;color:var(--text-dim);
+    font-family:var(--mono);font-size:13px;letter-spacing:0.5px;cursor:pointer;
+    text-transform:uppercase;transition:background 0.15s,color 0.15s;
+    border-right:1px solid var(--border);
+  }
+  nav.tabs button:last-child{border-right:none;}
+  nav.tabs button.active{background:var(--panel-alt);color:var(--cyan);}
+  nav.tabs button:hover:not(.active){color:var(--text);}
+
+  .stat-bar{
+    display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;
+  }
+  .stat-chip{
+    background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    padding:8px 14px;font-size:12px;color:var(--text-dim);flex:1;min-width:110px;
+  }
+  .stat-chip b{display:block;font-size:18px;color:var(--text);margin-top:2px;font-weight:600;}
+  .stat-chip.pts b{color:var(--amber);}
+  .stat-chip.streak b{color:var(--cyan);}
+  .stat-chip.best b{color:var(--green);}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:20px;margin-bottom:16px;
+  }
+  .panel h2{
+    font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);
+    margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--border);
+  }
+  .panel h2 span{color:var(--cyan);}
+
+  .domain-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .domain-row{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;
+    background:var(--panel-alt);border:1px solid var(--border);border-radius:6px;
+    cursor:pointer;user-select:none;transition:border-color 0.15s;
+  }
+  .domain-row:hover{border-color:var(--border-bright);}
+  .domain-row.disabled{opacity:0.45;cursor:not-allowed;}
+  .domain-row input{accent-color:var(--cyan);width:16px;height:16px;flex-shrink:0;}
+  .domain-row .dlabel{flex:1;font-size:13px;}
+  .domain-row .dlabel .dname{color:var(--text);}
+  .domain-row .dlabel .dmeta{color:var(--text-dimmer);font-size:11px;display:block;margin-top:2px;}
+  .domain-row .dcount{font-size:11px;color:var(--text-dim);background:var(--panel);
+    padding:3px 8px;border-radius:10px;border:1px solid var(--border);flex-shrink:0;}
+
+  .row-inline{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+  .field{flex:1;min-width:140px;}
+  .field label{display:block;font-size:11px;color:var(--text-dim);text-transform:uppercase;
+    letter-spacing:0.5px;margin-bottom:6px;}
+  select, input[type=text], input[type=number], textarea{
+    width:100%;background:var(--panel-alt);border:1px solid var(--border);color:var(--text);
+    font-family:var(--mono);font-size:14px;padding:9px 10px;border-radius:6px;
+  }
+  select:focus, input:focus, textarea:focus{outline:none;border-color:var(--cyan);}
+
+  button.btn{
+    font-family:var(--mono);font-size:13px;letter-spacing:0.5px;text-transform:uppercase;
+    padding:11px 18px;border-radius:6px;border:1px solid var(--border-bright);
+    background:var(--panel-alt);color:var(--text);cursor:pointer;transition:all 0.15s;
+  }
+  button.btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  button.btn.primary{background:var(--cyan);color:#06201c;border-color:var(--cyan);font-weight:600;}
+  button.btn.primary:hover{background:#5fe8d3;color:#06201c;}
+  button.btn.primary:disabled{opacity:0.4;cursor:not-allowed;background:var(--panel-alt);color:var(--text-dim);border-color:var(--border);}
+  button.btn.danger:hover{border-color:var(--red);color:var(--red);}
+  button.btn.small{padding:6px 10px;font-size:11px;}
+  button.btn:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+
+  /* drill active */
+  .timer-track{
+    height:8px;background:var(--panel-alt);border-radius:4px;overflow:hidden;
+    border:1px solid var(--border);margin-bottom:18px;
+  }
+  .timer-fill{height:100%;background:var(--cyan);transition:width 1s linear, background 0.3s;}
+  .timer-fill.warn{background:var(--amber);}
+  .timer-fill.danger{background:var(--red);}
+
+  .qmeta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);
+    text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+  .qmeta .qtag{color:var(--cyan);}
+
+  .prompt-box{
+    background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;
+    padding:22px;margin-bottom:18px;font-size:16px;line-height:1.55;color:var(--text);
+    min-height:70px;
+  }
+  .tf-buttons{display:flex;gap:12px;}
+  .tf-buttons button{flex:1;padding:16px;font-size:15px;}
+  .tf-buttons button.true-btn:hover{border-color:var(--green);color:var(--green);}
+  .tf-buttons button.false-btn:hover{border-color:var(--red);color:var(--red);}
+
+  .answer-row{display:flex;gap:10px;}
+  .answer-row input{flex:1;}
+
+  .feedback{
+    margin-top:14px;padding:12px 14px;border-radius:6px;font-size:13px;display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.correct{background:rgba(62,207,110,0.1);border:1px solid var(--green);color:var(--green);}
+  .feedback.incorrect{background:rgba(229,72,77,0.1);border:1px solid var(--red);color:var(--red);}
+  .feedback.hint{background:rgba(232,168,60,0.1);border:1px solid var(--amber);color:var(--amber);display:none;}
+  .feedback.hint.show{display:block;}
+  .feedback b{color:var(--text);}
+
+  .results-list{max-height:340px;overflow-y:auto;}
+  .miss-item{
+    padding:10px 12px;background:var(--panel-alt);border:1px solid var(--border);
+    border-radius:6px;margin-bottom:8px;font-size:12.5px;
+  }
+  .miss-item .mp{color:var(--text-dim);margin-bottom:4px;}
+  .miss-item .ma{color:var(--red);}
+  .miss-item .ma b{color:var(--green);}
+
+  .empty-note{color:var(--text-dimmer);font-size:12.5px;font-style:italic;padding:10px 0;}
+
+  /* card manager */
+  .card-list{max-height:360px;overflow-y:auto;}
+  .card-row{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+    padding:10px 12px;background:var(--panel-alt);border:1px solid var(--border);
+    border-radius:6px;margin-bottom:6px;font-size:12.5px;
+  }
+  .card-row .cinfo{flex:1;}
+  .card-row .cfront{color:var(--text);margin-bottom:3px;}
+  .card-row .cback{color:var(--cyan);}
+  .card-row .ctag{font-size:10px;color:var(--text-dimmer);margin-top:3px;}
+
+  .checkbox-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);
+    padding:6px 0;}
+  .checkbox-line input{accent-color:var(--cyan);}
+
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--panel-alt);border:1px solid var(--cyan);color:var(--cyan);
+    padding:10px 18px;border-radius:6px;font-size:13px;z-index:50;
+    opacity:0;transition:opacity 0.25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  .hidden{display:none !important;}
+  hr.divider{border:none;border-top:1px solid var(--border);margin:18px 0;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:640px){.two-col{grid-template-columns:1fr;} .row-inline{flex-direction:column;}}
+
+  .flashcard-outer{perspective:1200px;margin-bottom:14px;}
+  .flashcard-inner{
+    position:relative;width:100%;min-height:220px;
+    transition:transform 0.5s;transform-style:preserve-3d;cursor:pointer;
+  }
+  .flashcard-inner.flipped{transform:rotateY(180deg);}
+  .flashcard-face{
+    position:absolute;inset:0;backface-visibility:hidden;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:28px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel-alt);font-size:16px;line-height:1.5;color:var(--text);
+  }
+  .flashcard-face.back{transform:rotateY(180deg);color:var(--cyan);font-weight:600;}
+  .conf-btn{
+    flex:1;padding:10px 0;border-radius:6px;border:1px solid var(--border-bright);
+    background:var(--panel-alt);color:var(--text);font-family:var(--mono);cursor:pointer;font-size:13px;
+  }
+  .conf-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  .conf-btn.active{background:var(--cyan);color:#06201c;border-color:var(--cyan);}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="wrap">
+
+  <div class="boot-line">root@secplus:~$ ./drill --exam=SY0-701<span class="cursor"></span></div>
+  <header>
+    <h1>Domain <span>Drill</span></h1>
+    <p class="sub">Timed recall practice + flashcard manager - synced to this browser's storage</p>
+  </header>
+
+  <div class="stat-bar">
+    <div class="stat-chip pts">Points<b id="statPoints">0</b></div>
+    <div class="stat-chip streak">Current Streak<b id="statStreak">0</b></div>
+    <div class="stat-chip best">Best Streak<b id="statBest">0</b></div>
+    <div class="stat-chip">Accuracy<b id="statAcc">-</b></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="drill">Drill Mode</button>
+    <button class="tab-btn" data-tab="flashcards">Flashcards</button>
+    <button class="tab-btn" data-tab="acronym">Acronym Drill</button>
+    <button class="tab-btn" data-tab="manager">Card Manager</button>
+  </nav>
+
+  <!-- ===================== DRILL TAB ===================== -->
+  <div id="tab-drill">
+
+    <!-- setup view -->
+    <div id="drillSetup" class="panel">
+      <h2>Select <span>Scope</span></h2>
+      <div class="domain-grid" id="domainGrid"></div>
+
+      <div class="row-inline">
+        <div class="field">
+          <label>Card source</label>
+          <select id="sourceSelect">
+            <option value="both">Built-in + My Cards</option>
+            <option value="builtin">Built-in bank only</option>
+            <option value="custom">My imported/added cards only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Seconds per question</label>
+          <select id="timerSelect">
+            <option value="10">10s</option>
+            <option value="15">15s</option>
+            <option value="20" selected>20s</option>
+            <option value="30">30s</option>
+          </select>
+        </div>
+        <div class="field">
+          <label># of questions</label>
+          <select id="countSelect">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="9999">All available</option>
+            <option value="custom">Custom...</option>
+          </select>
+          <input type="number" id="customCountInput" min="1" max="500" placeholder="Enter #" class="hidden" style="margin-top:8px;">
+        </div>
+      </div>
+
+      <button class="btn primary" id="startDrillBtn" style="width:100%;">Start Drill</button>
+      <label class="checkbox-line"><input type="checkbox" id="mcModeCheckbox"> Multiple choice mode (pick the term from options instead of typing it)</label>
+      <p class="empty-note" id="setupNote"></p>
+    </div>
+
+    <!-- active view -->
+    <div id="drillActive" class="panel hidden">
+      <div class="timer-track"><div class="timer-fill" id="timerFill" style="width:100%;"></div></div>
+      <div class="qmeta">
+        <span>Question <span id="qNum">1</span>/<span id="qTotal">20</span></span>
+        <span class="qtag" id="qDomainTag">DOMAIN 1</span>
+      </div>
+      <div class="prompt-box" id="promptBox">Loading...</div>
+      <div class="feedback hint" id="hintBox"></div>
+
+      <div id="typeInputArea" class="answer-row hidden">
+        <input type="text" id="answerInput" placeholder="Type the term..." autocomplete="off">
+        <button class="btn primary" id="submitAnswerBtn">Submit</button>
+      </div>
+      <div id="mcInputArea" class="domain-grid hidden" style="gap:8px;"></div>
+      <div id="tfInputArea" class="tf-buttons hidden">
+        <button class="btn true-btn" id="trueBtn">True</button>
+        <button class="btn false-btn" id="falseBtn">False</button>
+      </div>
+
+      <div class="feedback" id="feedbackBox"></div>
+      <button class="btn danger" id="quitDrillBtn" style="width:100%;margin-top:16px;">End Drill Now</button>
+    </div>
+
+    <!-- results view -->
+    <div id="drillResults" class="panel hidden">
+      <h2>Drill <span>Complete</span></h2>
+      <p id="resultsSummary" style="font-size:14px;color:var(--text-dim);margin-bottom:16px;"></p>
+
+      <div id="missedSection">
+        <h2 style="margin-top:0;">Missed <span>This Round</span></h2>
+        <div class="results-list" id="missedList"></div>
+      </div>
+
+      <div class="row-inline" style="margin-top:16px;">
+        <button class="btn" id="addMissedToReviewBtn">Add Missed to Review Deck</button>
+        <button class="btn" id="exportMissedBtn">Export Missed (.txt)</button>
+        <button class="btn primary" id="playAgainBtn">Back to Setup</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== FLASHCARDS TAB ===================== -->
+  <div id="tab-flashcards" class="hidden">
+
+    <div id="fcSetup" class="panel">
+      <h2>Flashcard <span>Study</span></h2>
+      <div class="domain-grid" id="fcDomainGrid"></div>
+
+      <div class="row-inline">
+        <div class="field">
+          <label>Source</label>
+          <select id="fcSourceSelect">
+            <option value="both">Built-in + My Cards</option>
+            <option value="builtin">Built-in only</option>
+            <option value="custom">My Cards only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Confidence filter</label>
+          <select id="fcConfidenceSelect">
+            <option value="all">All cards</option>
+            <option value="le3">Rated 3 or below (+ unrated)</option>
+            <option value="le2">Rated 2 or below (+ unrated)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-inline">
+        <label class="checkbox-line"><input type="checkbox" id="fcIncludeReview"> Include Review Deck cards (missed items)</label>
+        <label class="checkbox-line"><input type="checkbox" id="fcReviewOnly"> Review Deck ONLY (its own category)</label>
+        <label class="checkbox-line"><input type="checkbox" id="fcReverseMode"> Reverse mode - show term first, flip for definition</label>
+      </div>
+      <button class="btn primary" id="fcStartBtn" style="width:100%;">Start Studying</button>
+    </div>
+
+    <div id="fcStudy" class="panel hidden">
+      <div class="qmeta">
+        <span>Card <span id="fcNum">1</span>/<span id="fcTotal">1</span></span>
+        <span class="qtag" id="fcDomainTag">DOMAIN 1</span>
+      </div>
+      <div class="flashcard-outer">
+        <div class="flashcard-inner" id="fcInner">
+          <div class="flashcard-face front" id="fcFront"></div>
+          <div class="flashcard-face back" id="fcBack"></div>
+        </div>
+      </div>
+      <p class="empty-note" style="text-align:center;">Tap the card to flip</p>
+
+      <div id="fcConfidenceRow" class="row-inline hidden" style="justify-content:center;gap:6px;"></div>
+
+      <div class="row-inline" style="margin-top:12px;">
+        <button class="btn" id="fcPrevBtn">&larr; Prev</button>
+        <button class="btn" id="fcNextBtn" style="flex:2;">Next &rarr;</button>
+      </div>
+      <button class="btn danger" id="fcEndBtn" style="width:100%;margin-top:10px;">End Session</button>
+    </div>
+
+  </div>
+
+  <!-- ===================== ACRONYM DRILL TAB ===================== -->
+  <div id="tab-acronym" class="hidden">
+
+    <div id="acroSetup" class="panel">
+      <h2>Acronym <span>Drill Setup</span></h2>
+      <div class="row-inline">
+        <div class="field">
+          <label>Direction</label>
+          <select id="acroDirection">
+            <option value="mixed" selected>Mixed (both directions)</option>
+            <option value="atf">Acronym → Full Term</option>
+            <option value="fta">Full Term → Acronym</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Seconds per question</label>
+          <select id="acroTimerSelect">
+            <option value="15">15s</option>
+            <option value="20" selected>20s</option>
+            <option value="30">30s</option>
+            <option value="45">45s</option>
+          </select>
+        </div>
+        <div class="field">
+          <label># of acronyms</label>
+          <select id="acroCountSelect">
+            <option value="20" selected>20</option>
+            <option value="40">40</option>
+            <option value="9999">All available</option>
+            <option value="custom">Custom...</option>
+          </select>
+          <input type="number" id="acroCustomCountInput" min="1" max="500" placeholder="Enter #" class="hidden" style="margin-top:8px;">
+        </div>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dimmer);margin:0 0 14px;">
+        Miss one and it gets reshuffled back into the deck - it doesn't count as "done" until you get it right.
+        Miss the same one 3 times in a row and it gets flagged below for extra review. No need to type dashes,
+        spaces, or symbols exactly - just the letters/words in the right order.
+      </p>
+      <button class="btn primary" id="startAcroBtn" style="width:100%;">Start Acronym Drill</button>
+      <p class="empty-note" id="acroSetupNote"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Commonly <span>Missed</span> <span id="acroMissedCount" style="color:var(--text-dim);"></span></h2>
+      <p style="font-size:11.5px;color:var(--text-dimmer);margin-top:-8px;">Acronyms that have tripped you up 3+ times in a row, saved across sessions.</p>
+      <div class="results-list" id="acroMissedList"></div>
+      <div class="row-inline" style="margin-top:12px;">
+        <button class="btn small" id="exportAcroMissedBtn">Export (.txt)</button>
+        <button class="btn small danger" id="clearAcroMissedBtn">Clear List</button>
+      </div>
+    </div>
+
+    <div id="acroActive" class="panel hidden">
+      <div class="timer-track"><div class="timer-fill" id="acroTimerFill" style="width:100%;"></div></div>
+      <div class="qmeta">
+        <span>Mastered <span id="acroMasteredNum">0</span>/<span id="acroTotalNum">20</span></span>
+        <span class="qtag" id="acroQTag">ACRONYM → FULL TERM</span>
+      </div>
+      <div class="prompt-box" id="acroPromptBox">Loading...</div>
+      <div class="answer-row">
+        <input type="text" id="acroAnswerInput" placeholder="Type your answer..." autocomplete="off">
+        <button class="btn primary" id="acroSubmitBtn">Submit</button>
+      </div>
+      <div class="feedback" id="acroFeedbackBox"></div>
+      <button class="btn danger" id="acroQuitBtn" style="width:100%;margin-top:16px;">End Drill Now</button>
+    </div>
+
+    <div id="acroResults" class="panel hidden">
+      <h2>Acronym Drill <span>Complete</span></h2>
+      <p id="acroResultsSummary" style="font-size:14px;color:var(--text-dim);margin-bottom:16px;"></p>
+      <div id="acroRoundMissedSection">
+        <h2 style="margin-top:0;">Flagged <span>This Round</span></h2>
+        <div class="results-list" id="acroRoundMissedList"></div>
+      </div>
+      <button class="btn primary" id="acroPlayAgainBtn" style="width:100%;margin-top:16px;">Back to Setup</button>
+    </div>
+
+  </div>
+
+  <!-- ===================== MANAGER TAB ===================== -->
+  <div id="tab-manager" class="hidden">
+
+    <div class="panel">
+      <h2>Add a <span>Card</span></h2>
+      <div class="row-inline">
+        <div class="field" style="flex:2;">
+          <label>Front (definition / clue / statement)</label>
+          <input type="text" id="newFront" placeholder="e.g. Term for redirecting via DNS manipulation...">
+        </div>
+        <div class="field" style="flex:1;">
+          <label>Back (term / True or False)</label>
+          <input type="text" id="newBack" placeholder="e.g. Pharming">
+        </div>
+      </div>
+      <div class="row-inline">
+        <div class="field">
+          <label>Domain</label>
+          <select id="newDomain">
+            <option value="1">Domain 1</option>
+            <option value="2" selected>Domain 2</option>
+            <option value="3">Domain 3</option>
+            <option value="4">Domain 4</option>
+            <option value="5">Domain 5</option>
+            <option value="6">Acronyms</option>
+            <option value="0">Other / Unsorted</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select id="newType">
+            <option value="type">Type-the-term</option>
+            <option value="tf">True / False</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="newPriority">
+            <option value="med">Medium</option>
+            <option value="high">High (exam trap)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" id="addCardBtn">Add Card</button>
+    </div>
+
+    <div class="panel">
+      <h2>Import <span>Cards</span></h2>
+      <p style="font-size:12.5px;color:var(--text-dim);margin-top:0;">
+        Accepts .txt/.csv/.tsv - one card per line, tab-separated preferred (Anki export style),
+        comma also works. Format: <code>front[TAB or comma]back</code>
+      </p>
+      <div class="row-inline">
+        <div class="field">
+          <label>Assign imported cards to domain</label>
+          <select id="importDomain">
+            <option value="1">Domain 1</option>
+            <option value="2">Domain 2</option>
+            <option value="3">Domain 3</option>
+            <option value="4">Domain 4</option>
+            <option value="5">Domain 5</option>
+            <option value="6">Acronyms</option>
+            <option value="0" selected>Other / Unsorted</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn" id="importBtn" style="width:100%;">Choose File to Import</button>
+          <input type="file" id="importFile" accept=".csv,.txt,.tsv" class="hidden">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Export <span>Cards</span></h2>
+      <div id="exportDomainChecks" class="row-inline" style="flex-wrap:wrap;"></div>
+      <div class="row-inline">
+        <label class="checkbox-line"><input type="checkbox" id="expBuiltin" checked> Include built-in cards</label>
+        <label class="checkbox-line"><input type="checkbox" id="expCustom" checked> Include my added/imported cards</label>
+      </div>
+      <button class="btn" id="exportBtn">Export Selected (.txt)</button>
+      <button class="btn" id="exportReviewBtn">Export Review Deck (.txt)</button>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>My <span>Cards</span> <span id="customCount" style="color:var(--text-dim);"></span></h2>
+        <div class="card-list" id="customList"></div>
+      </div>
+      <div class="panel">
+        <h2>Review <span>Deck</span> <span id="reviewCount" style="color:var(--text-dim);"></span></h2>
+        <p style="font-size:11.5px;color:var(--text-dimmer);margin-top:-8px;">Cards you've missed in past drills.</p>
+        <div class="card-list" id="reviewList"></div>
+        <button class="btn small danger" id="clearReviewBtn" style="margin-top:8px;">Clear Review Deck</button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+const DOMAINS = {
+  1:{name:"General Security Concepts", weight:"12%"},
+  2:{name:"Threats, Vulnerabilities & Mitigations", weight:"22%"},
+  3:{name:"Security Architecture", weight:"18%"},
+  4:{name:"Security Operations", weight:"28%"},
+  5:{name:"Security Program Mgmt & Oversight", weight:"20%"},
+  6:{name:"Acronyms & Abbreviations", weight:"Reference deck (not an official exam domain)"}
+};
+
+// ---------- BUILT-IN CARD BANK ----------
+// t: 'type' (type the term) or 'tf' (true/false). a: answer. alt: acceptable alternates. pr: high/med
+const BUILTIN = [
+// ===== DOMAIN 1 =====
+{d:1,t:'type',p:"The CIA Triad principle: only authorized people can view or access data.",a:"Confidentiality"},
+{d:1,t:'type',p:"The CIA Triad principle: data hasn't been altered or tampered with.",a:"Integrity"},
+{d:1,t:'type',p:"The CIA Triad principle: systems and data are accessible when needed.",a:"Availability"},
+{d:1,t:'type',p:"The first 'A' in the AAA framework - proving you are who you claim to be.",a:"Authentication"},
+{d:1,t:'type',p:"The second 'A' in the AAA framework - determining what an authenticated user is allowed to do.",a:"Authorization"},
+{d:1,t:'type',p:"The third 'A' in the AAA framework - logging/tracking what a user did on a system.",a:"Accounting"},
+{d:1,t:'type',p:"The security concept ensuring someone can't deny having performed an action, often proven via digital signatures.",a:"Non-repudiation"},
+{d:1,t:'tf',pr:'high',p:"Integrity and non-repudiation mean the same thing.",a:false},
+{d:1,t:'type',p:"Authentication factor: a password or PIN.",a:"Something you know",alt:["knowledge factor","something you know (knowledge factor)"]},
+{d:1,t:'type',p:"Authentication factor: a hardware token or smartphone.",a:"Something you have",alt:["possession factor"]},
+{d:1,t:'type',p:"Authentication factor: a fingerprint or facial scan.",a:"Something you are",alt:["inherence factor","biometric factor"]},
+{d:1,t:'type',p:"Authentication factor based on GPS or network location.",a:"Somewhere you are",alt:["location factor"]},
+{d:1,t:'type',p:"Authentication factor based on typing rhythm or gait/behavior patterns.",a:"Something you do",alt:["action factor","behavioral factor"]},
+{d:1,t:'tf',pr:'high',p:"Entering a password, then a PIN - both memorized - counts as true multi-factor authentication.",a:false},
+{d:1,t:'type',p:"Security control category: controls enforced through technology, like firewalls and encryption.",a:"Technical"},
+{d:1,t:'type',p:"Security control category: high-level policies and risk decisions made by leadership.",a:"Managerial"},
+{d:1,t:'type',p:"Security control category: day-to-day procedures carried out by people.",a:"Operational"},
+{d:1,t:'type',p:"Security control category: controls that limit physical access, like locks and badges.",a:"Physical"},
+{d:1,t:'type',p:"Security control type: stops an incident before it can happen.",a:"Preventive"},
+{d:1,t:'type',p:"Security control type: discourages an attempt via psychological effect, without physically stopping it.",a:"Deterrent"},
+{d:1,t:'type',p:"Security control type: identifies that an incident occurred, during or after the fact.",a:"Detective"},
+{d:1,t:'type',p:"Security control type: fixes/restores a system after an incident already happened.",a:"Corrective"},
+{d:1,t:'type',p:"Security control type: an alternative workaround used when the ideal control isn't possible.",a:"Compensating"},
+{d:1,t:'type',p:"Security control type: policy/instruction telling people what they must do, with no built-in enforcement.",a:"Directive"},
+{d:1,t:'type',p:"Comparing an organization's current security state against a desired/target state to identify what's missing.",a:"Gap analysis"},
+{d:1,t:'type',p:"Security model where nothing is trusted by default, even inside the network - every request must be verified.",a:"Zero trust"},
+{d:1,t:'tf',pr:'high',p:"In zero trust, the control plane defines and manages policies, while the data plane actually forwards the traffic.",a:true},
+{d:1,t:'type',p:"A decoy system designed to look like a real target, luring attackers in to study their techniques.",a:"Honeypot"},
+{d:1,t:'type',p:"A fake, decoy network designed to look attractive to attackers, isolated from the real production network.",a:"Honeynet"},
+{d:1,t:'type',p:"The formal business process for requesting, approving, and documenting a change before it's actually made.",a:"Change management"},
+{d:1,t:'type',p:"The hands-on technical process, like implementation/maintenance/backout plans, used to actually carry out an approved change.",a:"Technical change management"},
+{d:1,t:'type',p:"The framework of policies, roles, and systems used to manage public/private key pairs and digital certificates.",a:"Public Key Infrastructure",alt:["pki"]},
+{d:1,t:'type',p:"Encryption type using the same single key to both encrypt and decrypt data.",a:"Symmetric encryption"},
+{d:1,t:'type',p:"Encryption type using a mathematically linked public/private key pair, where one key encrypts and the other decrypts.",a:"Asymmetric encryption"},
+{d:1,t:'tf',pr:'high',p:"In asymmetric encryption, the private key must always be kept secret while the public key can be shared openly.",a:true},
+{d:1,t:'type',p:"A method allowing two parties to securely derive a shared symmetric key using their public/private key pairs.",a:"Key exchange",alt:["diffie-hellman"]},
+{d:1,t:'type',p:"A dedicated physical hardware device used to securely generate, store, and manage cryptographic keys.",a:"Hardware Security Module",alt:["hsm"]},
+{d:1,t:'type',p:"A specialized chip built into a motherboard used to securely store cryptographic keys, e.g. for full-disk encryption.",a:"Trusted Platform Module",alt:["tpm"]},
+{d:1,t:'type',p:"An isolated, protected area of a processor used to handle sensitive data away from the rest of the OS.",a:"Secure enclave"},
+{d:1,t:'type',p:"Hiding a secret message inside another ordinary-looking file, like an image, so its existence isn't obvious.",a:"Steganography"},
+{d:1,t:'type',p:"Replacing sensitive data with realistic-but-fake data for use in non-production environments like testing.",a:"Data masking"},
+{d:1,t:'type',p:"Combining a hash with asymmetric encryption to prove both the integrity and origin (non-repudiation) of a message.",a:"Digital signature"},
+{d:1,t:'type',p:"A distributed, tamper-resistant ledger where each block cryptographically links to the one before it.",a:"Blockchain"},
+{d:1,t:'type',p:"A formal request sent to a Certificate Authority containing a public key, used to obtain a signed digital certificate.",a:"Certificate Signing Request",alt:["csr"]},
+{d:1,t:'type',p:"A real-time protocol used to check whether a digital certificate has been revoked, without downloading a full revocation list.",a:"Online Certificate Status Protocol",alt:["ocsp"]},
+{d:1,t:'type',p:"A web server proactively attaching a timestamped, signed OCSP response to its own certificate, saving the client an extra lookup.",a:"OCSP stapling"},
+{d:1,t:'type',p:"Short, sturdy vertical posts installed to stop vehicles from ramming into a building or restricted area, without blocking pedestrians.",a:"Bollards"},
+{d:1,t:'type',p:"A small physical chamber requiring one door to fully close before the next one opens, specifically designed to prevent tailgating.",a:"Access control vestibule",alt:["mantrap"]},
+{d:1,t:'type',p:"Cameras used to visually monitor and record activity in a physical area, serving as a deterrent and/or detective control depending on how it's used.",a:"Video surveillance",alt:["cctv"]},
+{d:1,t:'type',p:"Physical detection devices - motion, infrared, pressure, ultrasonic - used to automatically notice movement or presence in a monitored area.",a:"Sensors"},
+{d:1,t:'type',p:"A physical security principle requiring two authorized people to be present together before a highly sensitive action, like opening a vault, can occur.",a:"Two-person integrity",alt:["two-person control"]},
+{d:1,t:'type',p:"The foundational, inherently trusted starting point, like a root Certificate Authority, that all other trust in a system is built on and inherited from.",a:"Root of trust"},
+{d:1,t:'type',p:"A digital certificate signed by its own creator rather than a trusted Certificate Authority - fine for internal use, but not trusted by public browsers.",a:"Self-signed certificate"},
+{d:1,t:'type',p:"A single certificate that covers a domain and all of its subdomains at once, e.g. *.example.com.",a:"Wildcard certificate"},
+{d:1,t:'type',p:"A downloadable list of revoked digital certificates - the older, heavier alternative to a real-time revocation check.",a:"Certificate Revocation List",alt:["crl"]},
+{d:1,t:'type',p:"A trusted third party holds a secure copy of a decryption key, in case the original is lost or is legally required to be produced, e.g. a court order.",a:"Key escrow"},
+
+// ===== DOMAIN 2: THREAT ACTORS =====
+{d:2,t:'type',p:"Threat actor type: government-backed, highly funded, plays a long game (espionage, sabotage, war-prep).",a:"Nation-state actor"},
+{d:2,t:'tf',pr:'high',p:"An insider threat requires high technical skill to be dangerous.",a:false},
+{d:2,t:'type',p:"Threat actor with legitimate access to an org who causes harm, intentionally or unintentionally.",a:"Insider threat"},
+{d:2,t:'type',p:"Threat actor motivated by financial gain, often structured like a business (e.g. Ransomware-as-a-Service).",a:"Organized crime"},
+{d:2,t:'type',p:"Threat actor motivated by ideology or politics rather than money.",a:"Hacktivist"},
+{d:2,t:'type',p:"Low skill, low funding attacker who uses tools/exploits built by others (newer term for 'script kiddie').",a:"Unskilled attacker"},
+{d:2,t:'type',p:"Employees using unauthorized apps/tools without IT's knowledge, creating unmonitored blind spots.",a:"Shadow IT"},
+
+// THREAT VECTORS
+{d:2,t:'type',p:"Threat vector: exploiting a known but unpatched flaw (e.g. the EternalBlue flaw WannaCry used).",a:"Vulnerable software"},
+{d:2,t:'type',p:"Threat vector: end-of-life software/hardware no longer receiving security updates.",a:"Unsupported systems/applications"},
+{d:2,t:'type',p:"Threat vector: devices shipped with unchanged logins like admin/admin (used by the Mirai botnet).",a:"Default credentials"},
+{d:2,t:'type',p:"Threat vector: compromising a trusted vendor/update to reach the real target (e.g. SolarWinds).",a:"Supply chain",alt:["supply chain vector","supply chain attack"]},
+{d:2,t:'type',p:"Threat vector: a network port left exposed that doesn't need to be, like RDP open to the internet.",a:"Open service port"},
+{d:2,t:'type',p:"Threat vector category: email, SMS, or IM used to deliver phishing links or attachments.",a:"Message-based vector",alt:["message-based"]},
+{d:2,t:'type',p:"Threat vector: an infected USB or external drive left for someone to plug in.",a:"Removable device"},
+{d:2,t:'type',p:"Threat vector: open/weak Wi-Fi letting an attacker sniff traffic on the same network.",a:"Unsecure network"},
+{d:2,t:'type',p:"Threat vector: malicious code hidden in an image file or a QR code.",a:"Image-based vector",alt:["image-based"]},
+{d:2,t:'type',p:"Threat vector: a disguised attachment, like an executable renamed to look like a document.",a:"File-based vector",alt:["file-based"]},
+
+// SOCIAL ENGINEERING
+{d:2,t:'type',p:"Phishing aimed at one specific individual, using personal details to seem legitimate.",a:"Spear phishing"},
+{d:2,t:'tf',pr:'high',p:"Whaling is spear phishing specifically aimed at executives or other high-value targets.",a:true},
+{d:2,t:'type',p:"Redirecting a victim to a fake site via DNS manipulation, even when they typed the correct URL.",a:"Pharming"},
+{d:2,t:'type',p:"Compromising a third-party site known to be visited by a specific target group, then waiting for victims.",a:"Watering hole attack"},
+{d:2,t:'type',p:"Real-world scam combining whaling, impersonation, and urgency to trick finance staff into wiring money.",a:"Business Email Compromise",alt:["bec","business email compromise (bec)"]},
+{d:2,t:'type',p:"Phishing conducted over a voice call.",a:"Vishing"},
+{d:2,t:'type',p:"Phishing conducted via SMS/text message.",a:"Smishing"},
+{d:2,t:'type',p:"Pretending to be someone else (vendor, IT support, delivery driver) to gain physical or info access.",a:"Impersonation"},
+{d:2,t:'type',p:"Deliberately spreading false info at scale to cause confusion or sway opinion, often tied to nation-states.",a:"Misinformation/disinformation campaign",alt:["disinformation","misinformation"]},
+{d:2,t:'type',p:"Mimicking a trusted brand's look/identity (fake Amazon/bank email) to borrow its credibility.",a:"Brand impersonation"},
+
+// VULNERABILITIES PT 1
+{d:2,t:'type',p:"Injecting malicious code directly into a running process's memory instead of writing a file to disk.",a:"Memory injection"},
+{d:2,t:'type',p:"Writing more data into a memory buffer than allocated, spilling into adjacent memory to hijack execution.",a:"Buffer overflow"},
+{d:2,t:'tf',pr:'high',p:"TOCTOU stands for 'Time-Of-Check to Time-Of-Use' and describes a timing-gap exploit.",a:true},
+{d:2,t:'type',p:"A vulnerability where system behavior depends on timing/order of events, exploitable in the gap between two steps.",a:"Race condition",alt:["toctou"]},
+{d:2,t:'type',p:"Malware delivered by hijacking a legitimate software update mechanism (e.g. the 2017 CCleaner hack).",a:"Malicious update"},
+{d:2,t:'type',p:"Flaws baked into the operating system itself, like the EternalBlue SMB flaw.",a:"OS vulnerability"},
+{d:2,t:'type',p:"Attacker inserts malicious code into an input field to manipulate a backend database query.",a:"SQL injection",alt:["sqli"]},
+{d:2,t:'type',p:"Attacker injects malicious script into a trusted site that runs in other users' browsers, stealing session cookies.",a:"Cross-site scripting",alt:["xss"]},
+
+// VULNERABILITIES PT 2
+{d:2,t:'type',p:"Flaws baked into physical devices/firmware, like the Meltdown and Spectre CPU flaws.",a:"Hardware vulnerability"},
+{d:2,t:'tf',pr:'high',p:"VM escape means malicious code inside a VM breaks out to access the host hypervisor or other VMs.",a:true},
+{d:2,t:'type',p:"Leftover data from one VM isn't wiped before that physical resource is reassigned to a different VM.",a:"Resource reuse"},
+{d:2,t:'type',p:"Vulnerabilities unique to cloud environments, like misconfigured storage or insecure APIs (e.g. Capital One breach).",a:"Cloud-specific vulnerability",alt:["cloud vulnerability"]},
+{d:2,t:'type',p:"Inheriting a flaw from a third-party dependency buried in your software stack (e.g. Log4Shell).",a:"Supply chain vulnerability"},
+{d:2,t:'tf',pr:'high',p:"Misconfiguration is one of the most common real-world root causes of breaches tested on the exam.",a:true},
+{d:2,t:'type',p:"Removing a mobile device's built-in manufacturer security restrictions (iOS jailbreak / Android root).",a:"Jailbreaking/rooting",alt:["jailbreaking","rooting"]},
+{d:2,t:'type',p:"Installing a mobile app from outside the official app store, skipping its vetting process.",a:"Sideloading"},
+{d:2,t:'type',p:"A flaw unknown to the vendor with no patch available yet.",a:"Zero-day vulnerability",alt:["zero-day","zero day"]},
+
+// MALWARE
+{d:2,t:'type',p:"Malware that encrypts/locks data and demands payment for the key; hits availability hardest.",a:"Ransomware"},
+{d:2,t:'tf',pr:'high',p:"A worm requires a user to click something to spread, just like a virus.",a:false},
+{d:2,t:'type',p:"Self-replicating malware that spreads across a network without any human interaction.",a:"Worm"},
+{d:2,t:'type',p:"Malware disguised as legitimate/desirable software; needs the user to want to install it, doesn't self-replicate.",a:"Trojan"},
+{d:2,t:'type',p:"Malware that secretly monitors user activity and sends the data back to an attacker.",a:"Spyware"},
+{d:2,t:'type',p:"Unnecessary pre-installed/bundled software; not inherently malicious but increases attack surface.",a:"Bloatware"},
+{d:2,t:'type',p:"Malware or hardware device that records every keystroke a user types.",a:"Keylogger"},
+{d:2,t:'type',p:"Dormant malicious code that triggers only when a specific condition is met, like a termination date.",a:"Logic bomb"},
+{d:2,t:'type',p:"Malware that hides privileged/root-level access from detection tools by operating at or above the OS's trust level.",a:"Rootkit"},
+
+// NETWORK / PHYSICAL ATTACKS
+{d:2,t:'type',p:"Duplicating the signal from someone's access badge/key fob to gain unauthorized entry.",a:"RFID cloning"},
+{d:2,t:'type',p:"Flooding a service with traffic from one source until legitimate users can't get through.",a:"Denial of Service",alt:["dos"]},
+{d:2,t:'tf',pr:'high',p:"A DDoS is harder to block than a regular DoS mainly because it uses many distinct, real-looking IP addresses.",a:true},
+{d:2,t:'type',p:"Overwhelming a target using a large botnet of hijacked devices attacking from many sources at once.",a:"Distributed Denial of Service",alt:["ddos"]},
+{d:2,t:'type',p:"Falsifying DNS lookup results so a domain resolves to a malicious IP; the mechanism behind pharming.",a:"DNS spoofing",alt:["dns cache poisoning","cache poisoning"]},
+{d:2,t:'type',p:"An attacker gains control of the actual domain registration itself, rather than just manipulating DNS lookups.",a:"Domain hijacking"},
+{d:2,t:'type',p:"Forged frames trick a device into disconnecting from Wi-Fi, often to force a reconnection an attacker can capture.",a:"Deauthentication attack",alt:["deauth"]},
+{d:2,t:'type',p:"A rogue access point mimicking a legitimate network's name to intercept victim traffic after a deauth.",a:"Evil twin"},
+{d:2,t:'type',p:"Flooding a wireless frequency with raw interference/noise - a wireless-layer DoS with no deception involved.",a:"RF jamming"},
+{d:2,t:'type',p:"Attacker secretly sits between two communicating parties, intercepting traffic; neutralized by encryption.",a:"On-path attack"},
+{d:2,t:'type',p:"Capturing legitimate data in transit and resending it later to fraudulently gain access; stopped by nonces/timestamps.",a:"Replay attack"},
+{d:2,t:'type',p:"Custom-written malicious software an attacker builds to exploit a specific vulnerability, rather than using off-the-shelf tools.",a:"Malicious code"},
+{d:2,t:'type',p:"Attack where a captured password hash itself is reused to authenticate, without ever cracking it into plaintext.",a:"Pass-the-hash attack"},
+{d:2,t:'type',p:"Attack where an attacker steals/reuses a valid, active session token to impersonate a logged-in user.",a:"Session hijacking"},
+{d:2,t:'tf',pr:'high',p:"SSL stripping downgrades a victim's connection from HTTPS to plain HTTP, letting an on-path attacker read traffic in cleartext.",a:true},
+{d:2,t:'type',p:"Downgrading a victim's secure HTTPS connection to unencrypted HTTP so an on-path attacker can read the traffic in cleartext.",a:"SSL stripping"},
+{d:2,t:'type',p:"Registering a domain that's a slight misspelling of a legitimate one, hoping victims mistype a URL or don't notice.",a:"URL hijacking",alt:["typosquatting"]},
+
+// APP / CRYPTO / PASSWORD ATTACKS
+{d:2,t:'type',p:"An attacker or malware starts with limited access and exploits a flaw to gain higher-level permissions.",a:"Privilege escalation"},
+{d:2,t:'type',p:"Tricks a logged-in victim's browser into submitting an unwanted request using their active session.",a:"Cross-Site Request Forgery",alt:["csrf"]},
+{d:2,t:'tf',pr:'high',p:"SSRF tricks the server itself into making a request, while CSRF tricks the victim's browser/session.",a:true},
+{d:2,t:'type',p:"Tricks a server into making a request it shouldn't, often reaching internal resources (e.g. Capital One breach).",a:"Server-Side Request Forgery",alt:["ssrf"]},
+{d:2,t:'type',p:"Manipulating file path input (like '../../../') to access files outside the intended folder.",a:"Directory traversal"},
+{d:2,t:'type',p:"Smuggling OS-level commands into an input field that gets passed straight to the operating system.",a:"Command injection"},
+{d:2,t:'type',p:"Systematically trying every possible password combination; defeated primarily by password length.",a:"Brute force attack",alt:["brute force"]},
+{d:2,t:'type',p:"Trying a pre-built list of common/leaked passwords; defeated primarily by password complexity.",a:"Dictionary attack"},
+{d:2,t:'type',p:"Trying one or a few common passwords across many different accounts to evade lockout policies.",a:"Password spraying"},
+{d:2,t:'type',p:"Reusing already-breached real username/password combos against other sites, betting on password reuse.",a:"Credential stuffing"},
+{d:2,t:'type',p:"A precomputed hash-to-password lookup table; defeated specifically by salting.",a:"Rainbow table attack",alt:["rainbow table"]},
+{d:2,t:'type',p:"Two different inputs produce the exact same hash output, threatening integrity/verification.",a:"Collision attack"},
+{d:2,t:'tf',pr:'high',p:"A birthday attack finds a hash collision faster by comparing many inputs against one specific target hash.",a:false},
+{d:2,t:'type',p:"A probability-based shortcut for finding a hash collision faster, using 'any matching pair in a batch' math.",a:"Birthday attack"},
+{d:2,t:'type',p:"Forcing a system to fall back to an older, weaker protocol version - often paired with an on-path attack.",a:"Downgrade attack"},
+
+// INDICATORS OF COMPROMISE
+{d:2,t:'tf',pr:'high',p:"A sudden wave of account lockouts spread across many different accounts most likely points to password spraying.",a:true},
+{d:2,t:'type',p:"The same account appears active in multiple sessions/locations at the same time, regardless of distance.",a:"Concurrent session usage"},
+{d:2,t:'type',p:"A spike in security systems blocking connections/files, often signaling malware trying to 'phone home'.",a:"Blocked content"},
+{d:2,t:'type',p:"Sequential logins from two locations in a timeframe that's physically impossible to travel between.",a:"Impossible travel"},
+{d:2,t:'type',p:"Abnormal CPU, memory, or network usage that doesn't match a system's normal behavior.",a:"Resource consumption"},
+{d:2,t:'type',p:"Matching observed suspicious behavior against known threat intelligence / vulnerability databases.",a:"Published/documented attack"},
+
+// MITIGATION TECHNIQUES (taught so far)
+{d:2,t:'type',p:"Dividing a network into smaller isolated sections so a compromise in one part can't spread everywhere.",a:"Segmentation"},
+{d:2,t:'type',p:"The principle of giving users/systems only the minimum access they need to do their job.",a:"Least privilege"},
+{d:2,t:'type',p:"Assigning permissions based on a person's job role, rather than configuring access person-by-person.",a:"Role-based access control",alt:["rbac"]},
+{d:2,t:'type',p:"A list explicitly defining which specific users/systems are allowed or denied access to a resource.",a:"Access control list",alt:["acl"]},
+{d:2,t:'type',p:"Sending unsolicited messages or files to a nearby device over Bluetooth, without gaining any real access to it.",a:"Bluejacking"},
+{d:2,t:'type',p:"Gaining unauthorized access to actually steal data, like contacts or messages, from a device over Bluetooth.",a:"Bluesnarfing"},
+{d:2,t:'type',p:"Any unauthorized wireless access point connected to a network, whether planted maliciously or added carelessly by an employee.",a:"Rogue access point"},
+{d:2,t:'tf',pr:'high',p:"An evil twin is any unauthorized access point on a network, while a rogue access point specifically mimics a legitimate network's name to intercept traffic.",a:false},
+
+// ===== DOMAIN 3: SECURITY ARCHITECTURE =====
+{d:3,t:'type',p:"Cloud model where the vendor manages the underlying infrastructure and you manage the OS, apps, and data.",a:"Infrastructure as a Service",alt:["iaas"]},
+{d:3,t:'type',p:"Cloud model where the vendor manages the OS/runtime and you just deploy your application code.",a:"Platform as a Service",alt:["paas"]},
+{d:3,t:'type',p:"Cloud model where the vendor manages everything and you just use the finished application.",a:"Software as a Service",alt:["saas"]},
+{d:3,t:'type',p:"Managing infrastructure through machine-readable definition files instead of manual configuration.",a:"Infrastructure as Code",alt:["iac"]},
+{d:3,t:'type',p:"A cloud deployment model available to anyone over the internet, shared across many customers.",a:"Public cloud"},
+{d:3,t:'type',p:"A cloud deployment model dedicated entirely to a single organization.",a:"Private cloud"},
+{d:3,t:'type',p:"A cloud deployment model combining public and private cloud resources.",a:"Hybrid cloud"},
+{d:3,t:'tf',pr:'high',p:"Physical segmentation uses separate physical hardware, while logical segmentation (like VLANs) can share the same physical switch.",a:true},
+{d:3,t:'type',p:"A network architecture approach that centralizes and programmatically controls traffic management, separate from the physical forwarding hardware.",a:"Software-Defined Networking",alt:["sdn"]},
+{d:3,t:'type',p:"Industrial control systems managing physical processes like power grids or water treatment.",a:"ICS/SCADA",alt:["ics","scada"]},
+{d:3,t:'type',p:"An OS built to guarantee a task completes within a strict, predictable time frame - common in medical/industrial devices.",a:"Real-time Operating System",alt:["rtos"]},
+{d:3,t:'type',p:"A network with zero physical connection to outside/unsecured networks, used for maximum isolation.",a:"Air-gapped network"},
+{d:3,t:'type',p:"Running multiple isolated operating systems on one physical machine using a hypervisor.",a:"Virtualization"},
+{d:3,t:'type',p:"Packaging an application with just its dependencies, not a full OS, so it runs consistently anywhere.",a:"Containerization"},
+{d:3,t:'type',p:"A dedicated, hardened host used as a controlled gateway for admins to access other internal systems.",a:"Jump server"},
+{d:3,t:'tf',pr:'high',p:"An IDS can only detect and alert on suspicious traffic, while an IPS can actively block it inline.",a:true},
+{d:3,t:'type',p:"Detection method that matches traffic against known attack patterns; can't catch anything undocumented.",a:"Signature-based detection"},
+{d:3,t:'type',p:"Detection method that flags traffic deviating from an established normal baseline.",a:"Anomaly-based detection"},
+{d:3,t:'type',p:"A firewall inspecting traffic beyond just port/IP, adding application awareness and intrusion prevention.",a:"Next-Generation Firewall",alt:["ngfw"]},
+{d:3,t:'type',p:"A firewall specifically designed to protect web applications from attacks like SQL injection and XSS.",a:"Web Application Firewall",alt:["waf"]},
+{d:3,t:'type',p:"A network segment between the internet and an internal network, hosting public-facing servers.",a:"Screened subnet",alt:["dmz","demilitarized zone"]},
+{d:3,t:'type',p:"A VPN type connecting two entire networks/offices together, rather than a single user.",a:"Site-to-site VPN"},
+{d:3,t:'type',p:"Combining SD-WAN with integrated security services delivered from the cloud.",a:"Secure Access Service Edge",alt:["sase"]},
+{d:3,t:'type',p:"Data actively being processed/computed on in RAM, as opposed to stored or moving across a network.",a:"Data in use"},
+{d:3,t:'type',p:"Data actively moving across a network.",a:"Data in transit",alt:["data in motion"]},
+{d:3,t:'type',p:"Data sitting in storage, not currently being accessed.",a:"Data at rest"},
+{d:3,t:'type',p:"Replacing sensitive data with a non-sensitive substitute value that maps back to the original in a separate secure system.",a:"Tokenization"},
+{d:3,t:'type',p:"A resiliency site with full hardware and near real-time data replication, ready to take over almost instantly.",a:"Hot site"},
+{d:3,t:'type',p:"A resiliency site with some hardware in place but requiring setup/data restoration before use.",a:"Warm site"},
+{d:3,t:'type',p:"A resiliency site that's just physical space with no pre-installed equipment - slowest to bring online.",a:"Cold site"},
+{d:3,t:'tf',pr:'high',p:"A warm site includes hardware already in place, but still requires data restoration before it's usable.",a:true},
+{d:3,t:'tf',pr:'high',p:"An incremental backup only captures changes since the most recent backup of any type, while a differential backup captures everything since the last full backup.",a:true},
+{d:3,t:'type',p:"A backup capturing only changes since the very last full backup, growing larger each day until the next full backup.",a:"Differential backup"},
+{d:3,t:'type',p:"A backup capturing only changes since the most recent backup of any type, staying small each time.",a:"Incremental backup"},
+{d:3,t:'type',p:"Device providing short-term battery backup power during an outage.",a:"Uninterruptible Power Supply",alt:["ups"]},
+{d:3,t:'type',p:"Network traffic terminology for data flowing between servers inside the same data center or segment, rather than in and out toward users.",a:"East-west traffic"},
+{d:3,t:'type',p:"Network traffic terminology for data flowing between an internal network and an external source, like the internet.",a:"North-south traffic"},
+{d:3,t:'type',p:"Extremely fine-grained network segmentation, often down to the individual workload or application level, common in zero trust and cloud environments.",a:"Microsegmentation"},
+{d:3,t:'type',p:"A semi-trusted network zone extended to specific external partners or vendors, without opening access to the whole public internet.",a:"Extranet"},
+{d:3,t:'type',p:"A private network zone restricted entirely to an organization's own internal users.",a:"Intranet"},
+{d:3,t:'type',p:"A geographically distributed network of servers that caches and delivers content from locations physically closer to end users, improving speed and availability.",a:"Content Delivery Network",alt:["cdn"]},
+{d:3,t:'type',p:"A point-in-time copy of a system or virtual machine's state, allowing a quick rollback if something goes wrong.",a:"Snapshot"},
+{d:3,t:'type',p:"Continuously copying data to another location in real time or near real time, rather than on a scheduled backup interval.",a:"Replication"},
+{d:3,t:'type',p:"Keeping a continuous log of every change made to data, allowing recovery to any specific point in time rather than just the last backup.",a:"Journaling"},
+{d:3,t:'type',p:"Multiple physical drives inside a single server working together so data survives one drive failing, since it's already mirrored or striped across the others rather than living on just one disk.",a:"Redundant Array of Independent Disks",alt:["raid"]},
+{d:3,t:'type',p:"Multiple synced servers/nodes working together so that if one node fails, another instantly takes over, without any physical location change.",a:"Clustering"},
+{d:3,t:'type',p:"The overall goal of keeping a system accessible and running with minimal downtime - achieved through methods like clustering, load balancing, or RAID depending on what's failing.",a:"High availability",alt:["ha"]},
+{d:3,t:'tf',pr:'high',p:"RAID protects against a single disk failing inside one server, clustering protects against a whole server/node failing, and a hot site protects against an entire physical location failing - three different zoom levels of the same redundancy idea.",a:true},
+
+// ===== DOMAIN 4: SECURITY OPERATIONS =====
+{d:4,t:'type',p:"A documented, approved starting configuration that a system should be deployed and maintained against.",a:"Secure baseline"},
+{d:4,t:'type',p:"Bringing a system in line with its secure baseline, e.g. disabling unused services and ports.",a:"Hardening"},
+{d:4,t:'tf',pr:'high',p:"Changing default credentials and disabling unnecessary services/ports are both core hardening techniques.",a:true},
+{d:4,t:'type',p:"A survey done before deploying wireless access points to map coverage and interference.",a:"Site survey"},
+{d:4,t:'type',p:"Software used to centrally manage, configure, and secure mobile devices across an organization.",a:"Mobile Device Management",alt:["mdm"]},
+{d:4,t:'type',p:"Mobile deployment model where employees use their own personal devices for work.",a:"Bring Your Own Device",alt:["byod"]},
+{d:4,t:'type',p:"Mobile deployment model where the company owns the device but allows personal use too.",a:"Corporate-Owned, Personally Enabled",alt:["cope"]},
+{d:4,t:'type',p:"The current, strongest Wi-Fi security/encryption protocol standard.",a:"WPA3"},
+{d:4,t:'type',p:"Checking and rejecting malformed or malicious user input before an application processes it.",a:"Input validation"},
+{d:4,t:'type',p:"Running untrusted code in an isolated environment so it can't affect the rest of the system.",a:"Sandboxing"},
+{d:4,t:'type',p:"Cryptographically signing software to prove it hasn't been tampered with and confirm the publisher's identity.",a:"Code signing"},
+{d:4,t:'type',p:"Securely wiping storage media (including degaussing or physical destruction) before disposal or reuse.",a:"Data sanitization"},
+{d:4,t:'type',p:"Official document certifying that media/data was properly and completely destroyed.",a:"Certificate of destruction"},
+{d:4,t:'type',p:"Automated tool that checks systems against known vulnerabilities without exploiting them.",a:"Vulnerability scan"},
+{d:4,t:'type',p:"A scoring system (0-10) used to rate the severity of a known vulnerability.",a:"Common Vulnerability Scoring System",alt:["cvss"]},
+{d:4,t:'type',p:"A public, standardized dictionary/ID system for publicly known vulnerabilities.",a:"Common Vulnerabilities and Exposures",alt:["cve"]},
+{d:4,t:'type',p:"Gathering threat data from publicly available, non-classified sources like social media, forums, and news.",a:"Open-Source Intelligence",alt:["osint"]},
+{d:4,t:'type',p:"A simulated authorized attack against a system to find exploitable vulnerabilities.",a:"Penetration testing"},
+{d:4,t:'tf',pr:'high',p:"In an unknown-environment (black box) penetration test, the tester starts with zero prior knowledge of the target.",a:true},
+{d:4,t:'type',p:"Penetration test where the tester has zero prior knowledge/info about the target environment.",a:"Unknown environment test",alt:["black box"]},
+{d:4,t:'type',p:"Penetration test where the tester has full internal knowledge of the target environment beforehand.",a:"Known environment test",alt:["white box"]},
+{d:4,t:'type',p:"A program paying outside researchers for responsibly disclosing vulnerabilities they find.",a:"Bug bounty program"},
+{d:4,t:'type',p:"Centralized platform that aggregates, correlates, and alerts on log data across a whole organization.",a:"Security Information and Event Management",alt:["siem"]},
+{d:4,t:'type',p:"Endpoint tool that actively detects, investigates, and responds to threats on individual devices, beyond traditional antivirus.",a:"Endpoint Detection and Response",alt:["edr"]},
+{d:4,t:'type',p:"Technology that prevents sensitive data from leaving an organization's control, e.g. blocking an email containing a credit card number.",a:"Data Loss Prevention",alt:["dlp"]},
+{d:4,t:'type',p:"Network security approach that checks a device's security posture/health before granting it network access.",a:"Network Access Control",alt:["nac"]},
+{d:4,t:'type',p:"Email authentication protocol specifying which mail servers are allowed to send email for a domain.",a:"Sender Policy Framework",alt:["spf"]},
+{d:4,t:'type',p:"Email authentication protocol using a digital signature to verify an email wasn't altered in transit.",a:"DomainKeys Identified Mail",alt:["dkim"]},
+{d:4,t:'type',p:"Email policy protocol telling receiving servers what to do if SPF/DKIM checks fail.",a:"DMARC"},
+{d:4,t:'type',p:"The centralized Microsoft directory service used to manage users, computers, and group policy on a Windows network.",a:"Active Directory"},
+{d:4,t:'type',p:"Linux kernel security module enforcing mandatory access control policies beyond standard permissions.",a:"SELinux"},
+{d:4,t:'type',p:"Overall framework for managing digital identities and controlling what resources they can access.",a:"Identity and Access Management",alt:["iam"]},
+{d:4,t:'type',p:"Access control model where a central authority classifies data/users and access is enforced by system-wide rules the user can't override.",a:"Mandatory Access Control",alt:["mac"]},
+{d:4,t:'type',p:"Access control model where the resource owner personally decides who gets access.",a:"Discretionary Access Control",alt:["dac"]},
+{d:4,t:'tf',pr:'high',p:"MAC (Mandatory Access Control) lets the resource owner decide who gets access, while DAC uses centrally enforced system-wide rules.",a:false},
+{d:4,t:'type',p:"Access control model that grants or denies access dynamically based on multiple attributes (user, resource, environment, time).",a:"Attribute-Based Access Control",alt:["abac"]},
+{d:4,t:'type',p:"Letting a user log in once and gain access to multiple independent systems without re-authenticating.",a:"Single Sign-On",alt:["sso"]},
+{d:4,t:'type',p:"A password alternative using device-bound cryptographic key pairs instead of a memorized secret.",a:"Passwordless authentication",alt:["passkey","passkeys"]},
+{d:4,t:'type',p:"The incident response phase focused on getting tools, training, and plans ready before an incident ever occurs.",a:"Preparation"},
+{d:4,t:'type',p:"Removing/isolating an affected system from the network to stop an incident from spreading further.",a:"Containment"},
+{d:4,t:'type',p:"Removing the actual root cause of an incident (malware, backdoor, etc.) from affected systems.",a:"Eradication"},
+{d:4,t:'type',p:"Restoring affected systems back to normal, verified-clean operation after an incident.",a:"Recovery",alt:["incident recovery"]},
+{d:4,t:'type',p:"Legally mandated preservation of data/records relevant to pending or anticipated litigation.",a:"Legal hold"},
+{d:4,t:'type',p:"Documented, unbroken record of who handled evidence, when, and how, to keep it admissible in court.",a:"Chain of custody"},
+{d:4,t:'tf',pr:'high',p:"Order of volatility means collecting the most fragile evidence, like RAM contents, before more stable evidence like disk data.",a:true},
+{d:4,t:'type',p:"The proper order to collect volatile forensic evidence, from most to least fragile.",a:"Order of volatility"},
+{d:4,t:'type',p:"Testing an application by feeding it random, malformed, or unexpected input specifically to find crashes or vulnerabilities.",a:"Fuzzing"},
+{d:4,t:'type',p:"A standardized framework/format used to automate vulnerability scanning and compliance checking across systems.",a:"Security Content Automation Protocol",alt:["scap"]},
+{d:4,t:'type',p:"A vulnerability scan performed using valid login credentials, allowing a much deeper, more accurate look inside the system.",a:"Credentialed scan"},
+{d:4,t:'type',p:"A vulnerability scan performed without any login credentials, seeing the system the way an outside attacker would, but less thoroughly.",a:"Non-credentialed scan"},
+{d:4,t:'tf',pr:'high',p:"A false positive is a scanner flagging something as a vulnerability when it isn't actually one, while a false negative is a real vulnerability the scanner misses entirely.",a:true},
+{d:4,t:'type',p:"Threat data continuously gathered and shared from external sources to help an organization anticipate emerging attacks.",a:"Threat feed"},
+{d:4,t:'type',p:"A real-time, automated threat intelligence sharing standard developed by the U.S. Department of Homeland Security.",a:"Automated Indicator Sharing",alt:["ais"]},
+{d:4,t:'type',p:"A pair of standardized formats/protocols used to describe and exchange threat intelligence between organizations and tools.",a:"STIX/TAXII",alt:["stix","taxii"]},
+{d:4,t:'type',p:"Monitoring hidden, non-indexed parts of the internet for leaked credentials, stolen data, or chatter about planned attacks.",a:"Dark web monitoring"},
+{d:4,t:'type',p:"The percentage of an asset's value that would realistically be lost if a specific risk event occurred.",a:"Exposure factor"},
+{d:4,t:'type',p:"A formal, agreed-upon document defining the scope, boundaries, and rules a penetration tester must follow before testing begins.",a:"Rules of engagement"},
+{d:4,t:'type',p:"Gathering information about a target without directly interacting with it, e.g. searching public records or social media.",a:"Passive reconnaissance"},
+{d:4,t:'type',p:"Gathering information about a target by directly interacting with it, e.g. port scanning or pinging its systems.",a:"Active reconnaissance"},
+{d:4,t:'type',p:"A penetration test where the tester has some, but not complete, prior knowledge of the target environment.",a:"Partially known environment",alt:["gray box","grey box"]},
+{d:4,t:'type',p:"A penetration test focused specifically on physical security controls, like attempting to bypass locks, badges, or guards.",a:"Physical penetration testing"},
+{d:4,t:'type',p:"Collecting and centralizing log data from many different systems into one place before it's analyzed by tools like a SIEM.",a:"Log aggregation"},
+{d:4,t:'tf',pr:'high',p:"Agent-based monitoring installs software directly on each endpoint, while agentless monitoring collects data remotely without installing anything on the device.",a:true},
+{d:4,t:'type',p:"A platform that automates and coordinates incident response actions across multiple security tools, reducing manual repetitive work.",a:"Security Orchestration, Automation, and Response",alt:["soar"]},
+{d:4,t:'type',p:"A security tool that extends detection and response beyond just endpoints, correlating data across endpoints, network, and cloud sources at once.",a:"Extended Detection and Response",alt:["xdr"]},
+{d:4,t:'type',p:"A host-based security tool that can actively block malicious activity on that specific device, not just alert on it.",a:"Host-based Intrusion Prevention System",alt:["hips"]},
+{d:4,t:'type',p:"A tool that detects unauthorized changes to files by comparing their current state against a known-good baseline.",a:"File Integrity Monitoring",alt:["fim"]},
+{d:4,t:'type',p:"A Windows administrative feature used to centrally enforce configuration settings and security policy across many computers at once.",a:"Group Policy"},
+{d:4,t:'type',p:"Choosing a secure version of a protocol over its insecure legacy counterpart, e.g. SSH instead of Telnet, or HTTPS instead of HTTP.",a:"Secure protocol selection"},
+{d:4,t:'type',p:"A security tool that filters and inspects inbound/outbound email specifically for spam, phishing, and malware before it reaches users.",a:"Email gateway"},
+{d:4,t:'type',p:"Restricting account access to only specific hours of the day, so logins outside normal business hours are automatically blocked.",a:"Time-of-day restrictions"},
+{d:4,t:'type',p:"Extending a user's identity and authentication across multiple separate organizations/domains, without creating a new account in each one.",a:"Federation"},
+{d:4,t:'type',p:"An older directory access protocol commonly used to query and authenticate against centralized user directories like Active Directory.",a:"Lightweight Directory Access Protocol",alt:["ldap"]},
+{d:4,t:'type',p:"An open standard that lets a user grant one application limited access to their data on another service, without sharing their password.",a:"OAuth"},
+{d:4,t:'type',p:"An XML-based standard commonly used to exchange authentication and authorization data between an identity provider and a service, enabling single sign-on.",a:"Security Assertion Markup Language",alt:["saml"]},
+{d:4,t:'type',p:"The process of creating user accounts and granting appropriate access when someone joins an organization.",a:"Provisioning"},
+{d:4,t:'type',p:"The process of disabling or removing a user's accounts and access when they leave an organization.",a:"Deprovisioning"},
+{d:4,t:'tf',pr:'high',p:"One key benefit of automation is acting as a workforce multiplier, letting a small team consistently enforce baselines across a huge number of systems.",a:true},
+{d:4,t:'tf',pr:'high',p:"Automation has no real downsides once implemented, since it removes human error entirely from ongoing operations.",a:false},
+{d:4,t:'type',p:"After an incident, the process of digging into what actually allowed it to happen, so the underlying issue gets fixed rather than just the symptom.",a:"Root cause analysis"},
+{d:4,t:'type',p:"A post-incident meeting where the response team documents what happened, what worked, and what should improve next time.",a:"Lessons learned meeting"},
+{d:4,t:'type',p:"A discussion-based incident response exercise where the team talks through a hypothetical scenario, without actually taking systems offline.",a:"Tabletop exercise"},
+{d:4,t:'type',p:"The legal process of identifying, collecting, and producing electronic records relevant to litigation.",a:"E-discovery"},
+
+// ===== DOMAIN 5: SECURITY PROGRAM MANAGEMENT & OVERSIGHT =====
+{d:5,t:'type',p:"A high-level document approved by leadership defining an organization's overall security goals and expectations.",a:"Information security policy"},
+{d:5,t:'type',p:"Policy defining what employees are and aren't allowed to do with company IT resources.",a:"Acceptable Use Policy",alt:["aup"]},
+{d:5,t:'type',p:"Plan for how a business keeps critical operations running during and after a disruption.",a:"Business continuity plan"},
+{d:5,t:'type',p:"Plan specifically for restoring IT systems and data after a disaster.",a:"Disaster recovery plan"},
+{d:5,t:'type',p:"Documented, standardized set of step-by-step actions to follow during a specific type of security incident.",a:"Playbook"},
+{d:5,t:'type',p:"The role of whoever is ultimately legally responsible for data's protection and classification.",a:"Data owner"},
+{d:5,t:'type',p:"The role of whoever decides why and how personal data is processed.",a:"Data controller"},
+{d:5,t:'type',p:"The role of whoever actually processes data on behalf of the data controller.",a:"Data processor"},
+{d:5,t:'type',p:"The role responsible for day-to-day handling and technical management of data, like permissions and backups.",a:"Data custodian",alt:["data steward"]},
+{d:5,t:'tf',pr:'high',p:"Qualitative risk analysis uses numerical/monetary values, while quantitative risk analysis uses subjective ratings like high/medium/low.",a:false},
+{d:5,t:'type',p:"Risk analysis approach that assigns actual dollar values to risk, like SLE and ALE.",a:"Quantitative risk analysis"},
+{d:5,t:'type',p:"Risk analysis approach using subjective ratings like high/medium/low rather than dollar figures.",a:"Qualitative risk analysis"},
+{d:5,t:'type',p:"The expected monetary loss from a single occurrence of a risk event.",a:"Single Loss Expectancy",alt:["sle"]},
+{d:5,t:'type',p:"The expected monetary loss from a risk event over one year, factoring in how often it's expected to occur.",a:"Annualized Loss Expectancy",alt:["ale"]},
+{d:5,t:'type',p:"How many times per year a risk event is expected to occur.",a:"Annualized Rate of Occurrence",alt:["aro"]},
+{d:5,t:'type',p:"The amount of risk an organization is willing to accept in pursuit of its goals.",a:"Risk appetite",alt:["risk tolerance"]},
+{d:5,t:'type',p:"A centralized log tracking identified risks, their owners, severity, and mitigation status.",a:"Risk register"},
+{d:5,t:'type',p:"Risk strategy: doing nothing extra because the cost of mitigation outweighs the potential impact.",a:"Risk acceptance"},
+{d:5,t:'type',p:"Risk strategy: shifting the financial impact of a risk to a third party, like buying cyber insurance.",a:"Risk transference"},
+{d:5,t:'tf',pr:'high',p:"Risk transference means eliminating a risky activity entirely, rather than shifting its financial impact to a third party.",a:false},
+{d:5,t:'type',p:"Risk strategy: eliminating a risk entirely by not engaging in the risky activity at all.",a:"Risk avoidance"},
+{d:5,t:'type',p:"Risk strategy: implementing controls to reduce a risk's likelihood or impact, without eliminating it.",a:"Risk mitigation"},
+{d:5,t:'type',p:"The maximum acceptable amount of time a system/service can be down after an incident.",a:"Recovery Time Objective",alt:["rto"]},
+{d:5,t:'type',p:"The maximum acceptable amount of data loss, measured in time, an organization can tolerate.",a:"Recovery Point Objective",alt:["rpo"]},
+{d:5,t:'type',p:"The average time it takes to repair a failed system and restore it to service.",a:"Mean Time To Repair",alt:["mttr"]},
+{d:5,t:'type',p:"The average time between one failure of a system and the next.",a:"Mean Time Between Failures",alt:["mtbf"]},
+{d:5,t:'type',p:"A contract clause giving an organization the right to inspect a vendor's security practices/records directly.",a:"Right-to-audit clause"},
+{d:5,t:'type',p:"A formal, binding agreement defining expected service levels like uptime and response time between a provider and customer.",a:"Service Level Agreement",alt:["sla"]},
+{d:5,t:'type',p:"A non-binding agreement outlining a general intent to work together between two parties.",a:"Memorandum of Understanding",alt:["mou"]},
+{d:5,t:'type',p:"A legal agreement obligating parties to keep shared information confidential.",a:"Non-Disclosure Agreement",alt:["nda"]},
+{d:5,t:'type',p:"Ongoing verification that an organization actually keeps meeting a required regulation or standard over time.",a:"Compliance monitoring"},
+{d:5,t:'type',p:"Legal/privacy principle describing that an organization did everything reasonably expected to protect data on an ongoing basis.",a:"Due care",alt:["due diligence"]},
+{d:5,t:'type',p:"The privacy right allowing an individual to request their personal data be deleted.",a:"Right to be forgotten"},
+{d:5,t:'type',p:"An assessment performed by an organization's own internal staff, rather than an outside party.",a:"Internal audit"},
+{d:5,t:'type',p:"An assessment performed by an independent outside party, often for regulatory/compliance purposes.",a:"External audit"},
+{d:5,t:'type',p:"Simulated phishing emails sent to employees to test and reinforce security awareness.",a:"Phishing simulation",alt:["phishing campaign"]},
+{d:5,t:'type',p:"Training programs tailored to a specific job role's unique security responsibilities and risks.",a:"Role-based security training"},
+{d:5,t:'type',p:"A formal, signed statement or certification confirming that specific compliance requirements have actually been met.",a:"Attestation"},
+{d:5,t:'type',p:"The upfront investigation or research an organization does before taking an action, like vetting a new vendor, to confirm risks are understood.",a:"Due diligence"},
+{d:5,t:'tf',pr:'high',p:"Due diligence is the ongoing, reasonable standard of care taken to protect something, while due care is the upfront investigation done before acting.",a:false},
+{d:5,t:'type',p:"The role responsible for overseeing an organization's overall data privacy strategy and regulatory compliance.",a:"Data Protection Officer",alt:["dpo"]},
+{d:5,t:'type',p:"The individual whose personal data is being collected and processed - a privacy/GDPR-style term.",a:"Data subject"},
+{d:5,t:'type',p:"A formal agreement between two organizations establishing a business relationship and shared responsibilities, short of a full contract.",a:"Business Partnership Agreement",alt:["bpa"]},
+{d:5,t:'type',p:"A broad, foundational contract defining the general terms governing a long-term business relationship, often supplemented by smaller specific agreements.",a:"Master Service Agreement",alt:["msa"]},
+{d:5,t:'type',p:"A visual tool plotting risks by likelihood versus impact, used to quickly prioritize which risks need attention first.",a:"Risk matrix",alt:["heat map"]},
+{d:5,t:'tf',pr:'high',p:"A risk register lists individual identified risks and their status, while a risk matrix visually plots risks by likelihood and impact to prioritize them.",a:true},
+{d:5,t:'type',p:"A risk assessment performed only when a specific need arises, rather than on a regular schedule.",a:"Ad hoc risk assessment"},
+{d:5,t:'type',p:"A risk assessment performed automatically and continuously, rather than at scheduled intervals.",a:"Continuous risk assessment"},
+{d:5,t:'type',p:"Evaluating a vendor's own suppliers and dependencies to understand risk introduced further down the supply chain, not just the vendor itself.",a:"Supply chain analysis"},
+{d:5,t:'tf',pr:'high',p:"Regulatory compliance requirements come from an actual law or government body, while non-regulatory standards are adopted voluntarily by an organization or industry.",a:true},
+{d:5,t:'type',p:"The negative outcomes an organization can face for failing to meet compliance requirements, such as fines, legal action, or loss of a license to operate.",a:"Consequences of non-compliance"},
+{d:5,t:'type',p:"Recognizing employee behavior that's risky, unexpected, or unintentional as an early warning sign worth investigating, even without a confirmed incident.",a:"Anomalous behavior recognition"},
+];
+
+BUILTIN.forEach((c,i)=>{c.id='b'+i; c.src='builtin'; if(!c.pr) c.pr='med';});
+
+// ---------- ACRONYM BANK (all 5 domains) ----------
+const ACRONYMS = [
+// Domain 1
+{a:"CIA",f:"Confidentiality, Integrity, and Availability"},
+{a:"AAA",f:"Authentication, Authorization, and Accounting"},
+{a:"PKI",f:"Public Key Infrastructure"},
+{a:"CA",f:"Certificate Authority"},
+{a:"CSR",f:"Certificate Signing Request"},
+{a:"OCSP",f:"Online Certificate Status Protocol"},
+{a:"CRL",f:"Certificate Revocation List"},
+{a:"HSM",f:"Hardware Security Module"},
+{a:"TPM",f:"Trusted Platform Module"},
+{a:"ACL",f:"Access Control List"},
+{a:"MFA",f:"Multifactor Authentication"},
+{a:"SSO",f:"Single Sign-On"},
+// Domain 2
+{a:"APT",f:"Advanced Persistent Threat"},
+{a:"BEC",f:"Business Email Compromise"},
+{a:"DoS",f:"Denial of Service"},
+{a:"DDoS",f:"Distributed Denial of Service"},
+{a:"SQLi",f:"SQL Injection"},
+{a:"XSS",f:"Cross-Site Scripting"},
+{a:"CSRF",f:"Cross-Site Request Forgery"},
+{a:"SSRF",f:"Server-Side Request Forgery"},
+{a:"TOCTOU",f:"Time-Of-Check to Time-Of-Use"},
+{a:"RAT",f:"Remote Access Trojan"},
+{a:"IOC",f:"Indicator of Compromise"},
+{a:"VM",f:"Virtual Machine"},
+{a:"USB",f:"Universal Serial Bus"},
+// Domain 3
+{a:"IaaS",f:"Infrastructure as a Service"},
+{a:"PaaS",f:"Platform as a Service"},
+{a:"SaaS",f:"Software as a Service"},
+{a:"IaC",f:"Infrastructure as Code"},
+{a:"SDN",f:"Software-Defined Networking"},
+{a:"ICS",f:"Industrial Control System"},
+{a:"SCADA",f:"Supervisory Control and Data Acquisition"},
+{a:"RTOS",f:"Real-Time Operating System"},
+{a:"HA",f:"High Availability"},
+{a:"RAID",f:"Redundant Array of Independent Disks"},
+{a:"DMZ",f:"Demilitarized Zone"},
+{a:"VPN",f:"Virtual Private Network"},
+{a:"IPsec",f:"Internet Protocol Security"},
+{a:"TLS",f:"Transport Layer Security"},
+{a:"SSL",f:"Secure Sockets Layer"},
+{a:"SD-WAN",f:"Software-Defined Wide Area Network"},
+{a:"SASE",f:"Secure Access Service Edge"},
+{a:"NGFW",f:"Next-Generation Firewall"},
+{a:"WAF",f:"Web Application Firewall"},
+{a:"IDS",f:"Intrusion Detection System"},
+{a:"IPS",f:"Intrusion Prevention System"},
+{a:"UPS",f:"Uninterruptible Power Supply"},
+{a:"RTO",f:"Recovery Time Objective"},
+{a:"RPO",f:"Recovery Point Objective"},
+{a:"CDN",f:"Content Delivery Network"},
+{a:"GDPR",f:"General Data Protection Regulation"},
+{a:"PII",f:"Personally Identifiable Information"},
+{a:"PHI",f:"Protected Health Information"},
+{a:"COOP",f:"Continuity of Operations Planning"},
+{a:"QoS",f:"Quality of Service"},
+// Domain 4
+{a:"MDM",f:"Mobile Device Management"},
+{a:"BYOD",f:"Bring Your Own Device"},
+{a:"COPE",f:"Corporate-Owned, Personally Enabled"},
+{a:"CYOD",f:"Choose Your Own Device"},
+{a:"WPA2",f:"Wi-Fi Protected Access 2"},
+{a:"WPA3",f:"Wi-Fi Protected Access 3"},
+{a:"RADIUS",f:"Remote Authentication Dial-In User Service"},
+{a:"TACACS+",f:"Terminal Access Controller Access-Control System Plus"},
+{a:"EAP",f:"Extensible Authentication Protocol"},
+{a:"NAC",f:"Network Access Control"},
+{a:"LDAP",f:"Lightweight Directory Access Protocol"},
+{a:"SAML",f:"Security Assertion Markup Language"},
+{a:"OAuth",f:"Open Authorization"},
+{a:"CVE",f:"Common Vulnerabilities and Exposures"},
+{a:"CVSS",f:"Common Vulnerability Scoring System"},
+{a:"SCAP",f:"Security Content Automation Protocol"},
+{a:"OSINT",f:"Open-Source Intelligence"},
+{a:"SIEM",f:"Security Information and Event Manager"},
+{a:"EDR",f:"Endpoint Detection and Response"},
+{a:"XDR",f:"Extended Detection and Response"},
+{a:"HIPS",f:"Host-based Intrusion Prevention System"},
+{a:"HIDS",f:"Host-based Intrusion Detection System"},
+{a:"NIDS",f:"Network-based Intrusion Detection System"},
+{a:"FIM",f:"File Integrity Monitoring"},
+{a:"DLP",f:"Data Loss Prevention"},
+{a:"SNMP",f:"Simple Network Management Protocol"},
+{a:"MIB",f:"Management Information Base"},
+{a:"OID",f:"Object Identifier"},
+{a:"SOAR",f:"Security Orchestration, Automation, and Response"},
+{a:"SFC",f:"System File Checker"},
+{a:"SELinux",f:"Security-Enhanced Linux"},
+{a:"SPF",f:"Sender Policy Framework"},
+{a:"DKIM",f:"DomainKeys Identified Mail"},
+{a:"DMARC",f:"Domain-based Message Authentication, Reporting, and Conformance"},
+{a:"SSH",f:"Secure Shell"},
+{a:"FTP",f:"File Transfer Protocol"},
+{a:"SFTP",f:"Secure File Transfer Protocol"},
+{a:"HTTP",f:"Hypertext Transfer Protocol"},
+{a:"HTTPS",f:"Hypertext Transfer Protocol Secure"},
+{a:"IMAP",f:"Internet Message Access Protocol"},
+{a:"IMAPS",f:"Internet Message Access Protocol Secure"},
+{a:"SMTP",f:"Simple Mail Transfer Protocol"},
+{a:"POP3",f:"Post Office Protocol version 3"},
+{a:"SCT",f:"Security Compliance Toolkit"},
+{a:"IAM",f:"Identity and Access Management"},
+{a:"MAC",f:"Mandatory Access Control"},
+{a:"DAC",f:"Discretionary Access Control"},
+{a:"RBAC",f:"Role-Based Access Control"},
+{a:"ABAC",f:"Attribute-Based Access Control"},
+{a:"NIST",f:"National Institute of Standards and Technology"},
+{a:"RFC",f:"Request for Comments"},
+{a:"GPO",f:"Group Policy Object"},
+{a:"SOC",f:"Security Operations Center"},
+{a:"NTP",f:"Network Time Protocol"},
+{a:"ARP",f:"Address Resolution Protocol"},
+{a:"DNS",f:"Domain Name System"},
+{a:"DHCP",f:"Dynamic Host Configuration Protocol"},
+{a:"NAT",f:"Network Address Translation"},
+{a:"VLAN",f:"Virtual Local Area Network"},
+{a:"UTM",f:"Unified Threat Management"},
+{a:"API",f:"Application Programming Interface"},
+{a:"IoT",f:"Internet of Things"},
+{a:"BSSID",f:"Basic Service Set Identifier"},
+{a:"SSID",f:"Service Set Identifier"},
+{a:"GPS",f:"Global Positioning System"},
+{a:"PAN",f:"Personal Area Network"},
+{a:"MIC",f:"Message Integrity Check"},
+{a:"GCMP",f:"Galois Counter Mode Protocol"},
+{a:"SAE",f:"Simultaneous Authentication of Equals"},
+{a:"EOL",f:"End of Life"},
+{a:"EOSL",f:"End of Service Life"},
+{a:"DEP",f:"Data Execution Prevention"},
+{a:"ASLR",f:"Address Space Layout Randomization"},
+{a:"SAST",f:"Static Application Security Testing"},
+{a:"NVD",f:"National Vulnerability Database"},
+{a:"CTA",f:"Cyber Threat Alliance"},
+{a:"ITU",f:"International Telecommunications Union"},
+{a:"DAP",f:"Directory Access Protocol"},
+{a:"CN",f:"Common Name"},
+// Domain 5
+{a:"AUP",f:"Acceptable Use Policy"},
+{a:"BCP",f:"Business Continuity Plan"},
+{a:"DRP",f:"Disaster Recovery Plan"},
+{a:"SDLC",f:"Software Development Lifecycle"},
+{a:"SLA",f:"Service Level Agreement"},
+{a:"MOU",f:"Memorandum of Understanding"},
+{a:"MOA",f:"Memorandum of Agreement"},
+{a:"MSA",f:"Master Service Agreement"},
+{a:"NDA",f:"Non-Disclosure Agreement"},
+{a:"BPA",f:"Business Partners Agreement"},
+{a:"SOW",f:"Statement of Work"},
+{a:"SOX",f:"Sarbanes-Oxley Act"},
+{a:"HIPAA",f:"Health Insurance Portability and Accountability Act"},
+{a:"GLBA",f:"Gramm-Leach-Bliley Act"},
+{a:"PCI DSS",f:"Payment Card Industry Data Security Standard"},
+{a:"CCO",f:"Central Compliance Officer"},
+{a:"ARO",f:"Annualized Rate of Occurrence"},
+{a:"AV",f:"Asset Value"},
+{a:"EF",f:"Exposure Factor"},
+{a:"SLE",f:"Single Loss Expectancy"},
+{a:"ALE",f:"Annualized Loss Expectancy"},
+{a:"MTTR",f:"Mean Time To Repair"},
+{a:"MTBF",f:"Mean Time Between Failures"},
+{a:"ESI",f:"Electronically Stored Information"},
+{a:"ISO",f:"International Organization for Standardization"},
+// Additional batch
+{a:"EFS",f:"Encrypting File System"},
+{a:"FDE",f:"Full Disk Encryption"},
+{a:"MBR",f:"Master Boot Record"},
+{a:"UEFI",f:"Unified Extensible Firmware Interface"},
+{a:"BIOS",f:"Basic Input/Output System"},
+{a:"CRC",f:"Cyclic Redundancy Check"},
+{a:"JIT",f:"Just-In-Time (permissions)"},
+{a:"CIS",f:"Center for Internet Security"},
+{a:"MSP",f:"Managed Service Provider"},
+{a:"HVAC",f:"Heating, Ventilation, and Air Conditioning"},
+{a:"CERT",f:"Computer Emergency Response Team"},
+{a:"MSRC",f:"Microsoft Security Response Center"},
+{a:"IdP",f:"Identity Provider"},
+{a:"FQDN",f:"Fully Qualified Domain Name"},
+{a:"URI",f:"Uniform Resource Identifier"},
+{a:"URL",f:"Uniform Resource Locator"},
+{a:"IP",f:"Internet Protocol"},
+{a:"TCP",f:"Transmission Control Protocol"},
+{a:"UDP",f:"User Datagram Protocol"},
+{a:"ICMP",f:"Internet Control Message Protocol"},
+{a:"OSI",f:"Open Systems Interconnection"},
+{a:"POS",f:"Point of Sale"},
+{a:"ATM",f:"Automated Teller Machine"},
+{a:"CCTV",f:"Closed-Circuit Television"},
+{a:"RFID",f:"Radio Frequency Identification"},
+{a:"NFC",f:"Near-Field Communication"},
+{a:"LAN",f:"Local Area Network"},
+{a:"WAN",f:"Wide Area Network"},
+{a:"ISP",f:"Internet Service Provider"},
+{a:"STP",f:"Spanning Tree Protocol"},
+{a:"CSU/DSU",f:"Channel Service Unit/Data Service Unit"},
+{a:"STIX",f:"Structured Threat Information Expression"},
+{a:"TAXII",f:"Trusted Automated Exchange of Intelligence Information"},
+{a:"AIS",f:"Automated Indicator Sharing"},
+{a:"PIN",f:"Personal Identification Number"},
+{a:"CISO",f:"Chief Information Security Officer"},
+{a:"DPO",f:"Data Protection Officer"},
+{a:"CIRT",f:"Computer Incident Response Team"},
+{a:"MAC (address)",f:"Media Access Control"},
+{a:"WEP",f:"Wired Equivalent Privacy"},
+{a:"WPA",f:"Wi-Fi Protected Access"},
+{a:"RAM",f:"Random Access Memory"},
+{a:"CPU",f:"Central Processing Unit"},
+{a:"SSD",f:"Solid State Drive"},
+{a:"HDD",f:"Hard Disk Drive"},
+{a:"OS",f:"Operating System"},
+{a:"IT",f:"Information Technology"},
+{a:"BFF",f:"Basic Fuzzing Framework"},
+{a:"BIA",f:"Business Impact Analysis"},
+];
+ACRONYMS.forEach((c,i)=>{c.id='ac'+i;});
+const ACRONYMS_BY_ID = {};
+ACRONYMS.forEach(c=>{ ACRONYMS_BY_ID[c.id]=c; });
+
+// Also expose every acronym as a Domain 6 flashcard/drill card (front: acronym, back: full term)
+const ACRONYM_FLASHCARDS = ACRONYMS.map(c=>({
+  d:6, t:'type', p:c.a, a:c.f, alt:[], pr:'med', src:'builtin'
+}));
+ACRONYM_FLASHCARDS.forEach((c,i)=>{ c.id='baf'+i; });
+BUILTIN.push(...ACRONYM_FLASHCARDS);
+
+// ---------- STATE ----------
+let state = {
+  points:0, streak:0, best:0, totalCorrect:0, totalAnswered:0,
+  custom:[], reviewDeck:[], confidence:{}, acroMissedIds:[],
+};
+let drill = { active:false, queue:[], idx:0, timer:null, timeLeft:0, timerSec:20, missed:[], roundCorrect:0 };
+
+// ---------- STORAGE ----------
+async function loadAll(){
+  try{
+    const p = await window.storage.get('secplus-progress', false);
+    if(p) state = Object.assign(state, JSON.parse(p.value));
+  }catch(e){}
+  try{
+    const c = await window.storage.get('secplus-custom-cards', false);
+    if(c) state.custom = JSON.parse(c.value);
+  }catch(e){}
+  try{
+    const r = await window.storage.get('secplus-review-deck', false);
+    if(r) state.reviewDeck = JSON.parse(r.value);
+  }catch(e){}
+  try{
+    const cf = await window.storage.get('secplus-confidence', false);
+    if(cf) state.confidence = JSON.parse(cf.value);
+  }catch(e){}
+  try{
+    const am = await window.storage.get('secplus-acronym-missed', false);
+    if(am) state.acroMissedIds = JSON.parse(am.value);
+  }catch(e){}
+  renderStats();
+  renderManager();
+  renderAcroMissedList();
+}
+async function saveProgress(){
+  try{ await window.storage.set('secplus-progress', JSON.stringify({
+    points:state.points, streak:state.streak, best:state.best,
+    totalCorrect:state.totalCorrect, totalAnswered:state.totalAnswered
+  }), false); }catch(e){ console.error('save progress failed', e); }
+}
+async function saveCustom(){
+  try{ await window.storage.set('secplus-custom-cards', JSON.stringify(state.custom), false); }
+  catch(e){ console.error('save custom failed', e); }
+}
+async function saveReview(){
+  try{ await window.storage.set('secplus-review-deck', JSON.stringify(state.reviewDeck), false); }
+  catch(e){ console.error('save review failed', e); }
+}
+async function saveConfidence(){
+  try{ await window.storage.set('secplus-confidence', JSON.stringify(state.confidence), false); }
+  catch(e){ console.error('save confidence failed', e); }
+}
+async function saveAcroMissed(){
+  try{ await window.storage.set('secplus-acronym-missed', JSON.stringify(state.acroMissedIds), false); }
+  catch(e){ console.error('save acro missed failed', e); }
+}
+
+// ---------- HELPERS ----------
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+function checkAnswer(card, given){
+  const g = norm(given);
+  if(card.t==='tf'){
+    const boolGiven = (given===true || given===false) ? given : null;
+    return boolGiven===card.a;
+  }
+  if(norm(card.a)===g) return true;
+  if(card.alt && card.alt.some(a=>norm(a)===g)) return true;
+  return false;
+}
+function allCards(){ return BUILTIN.concat(state.custom); }
+function cardsForDomains(domains, source){
+  let pool = [];
+  if(source!=='custom') pool = pool.concat(BUILTIN.filter(c=>domains.includes(c.d)));
+  if(source!=='builtin') pool = pool.concat(state.custom.filter(c=>domains.includes(c.d)));
+  return pool;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function generateHint(card){
+  if(card.h) return card.h;
+  if(card.t==='tf'){
+    return "Don't just react to the general topic - re-read the exact claim being made. Is there a well-known distinguishing detail or exception that this specific statement either respects or breaks?";
+  }
+  const words = String(card.a).replace(/\(.*?\)/g,'').trim().split(/\s+/);
+  const pattern = words.map(w=>{
+    const clean = w.replace(/[^A-Za-z0-9]/g,'');
+    if(clean.length===0) return w;
+    return clean[0].toUpperCase() + '\u2013'.repeat(Math.max(clean.length-1,1));
+  }).join(' ');
+  return `Domain ${card.d} (${DOMAINS[card.d].name}). It's ${words.length} word(s): ${pattern}. Re-read the prompt and think about the specific mechanism or actor being described - what makes this different from similar-sounding terms?`;
+}
+
+// ---------- STATS RENDER ----------
+function renderStats(){
+  document.getElementById('statPoints').textContent = state.points;
+  document.getElementById('statStreak').textContent = state.streak;
+  document.getElementById('statBest').textContent = state.best;
+  const acc = state.totalAnswered ? Math.round(100*state.totalCorrect/state.totalAnswered)+'%' : '-';
+  document.getElementById('statAcc').textContent = acc;
+}
+
+// ---------- TABS ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.getElementById('tab-drill').classList.toggle('hidden', tab!=='drill');
+    document.getElementById('tab-manager').classList.toggle('hidden', tab!=='manager');
+    document.getElementById('tab-flashcards').classList.toggle('hidden', tab!=='flashcards');
+    document.getElementById('tab-acronym').classList.toggle('hidden', tab!=='acronym');
+    if(tab==='manager') renderManager();
+    if(tab==='flashcards') renderFlashcardSetup();
+    if(tab==='acronym') renderAcroMissedList();
+  });
+});
+
+// ---------- DRILL SETUP RENDER ----------
+function renderDomainGrid(){
+  const grid = document.getElementById('domainGrid');
+  grid.innerHTML='';
+  Object.keys(DOMAINS).forEach(dNum=>{
+    const d = parseInt(dNum);
+    const builtinCount = BUILTIN.filter(c=>c.d===d).length;
+    const customCount = state.custom.filter(c=>c.d===d).length;
+    const total = builtinCount + customCount;
+    const row = document.createElement('label');
+    row.className = 'domain-row';
+    row.innerHTML = `
+      <input type="checkbox" value="${d}" checked>
+      <div class="dlabel">
+        <span class="dname">${d<=5 ? 'Domain '+d+': ' : ''}${DOMAINS[d].name}</span>
+        <span class="dmeta">${d<=5 ? DOMAINS[d].weight+' of exam' : DOMAINS[d].weight} ${total===0 ? '- no cards yet, import your own below' : ''}</span>
+      </div>
+      <span class="dcount">${total}</span>
+    `;
+    grid.appendChild(row);
+  });
+}
+
+document.getElementById('countSelect').addEventListener('change', (e)=>{
+  document.getElementById('customCountInput').classList.toggle('hidden', e.target.value!=='custom');
+});
+
+document.getElementById('startDrillBtn').addEventListener('click', ()=>{
+  const checked = Array.from(document.querySelectorAll('#domainGrid input:checked')).map(i=>parseInt(i.value));
+  if(checked.length===0){ toast('Select at least one domain with cards.'); return; }
+  const source = document.getElementById('sourceSelect').value;
+  const timerSec = parseInt(document.getElementById('timerSelect').value);
+  const countRaw = document.getElementById('countSelect').value;
+  let count;
+  if(countRaw==='custom'){
+    count = parseInt(document.getElementById('customCountInput').value);
+    if(!count || count<1){ toast('Enter a valid custom number of questions.'); return; }
+  } else {
+    count = parseInt(countRaw);
+  }
+
+  let pool = cardsForDomains(checked, source);
+  if(pool.length===0){ toast('No cards found for that selection.'); return; }
+  pool = shuffle(pool).slice(0, Math.min(count, pool.length));
+
+  drill = { active:true, queue:pool, idx:0, timer:null, timeLeft:timerSec, timerSec:timerSec, missed:[], roundCorrect:0, phase:'first', hintedThisQ:false, mcMode:document.getElementById('mcModeCheckbox').checked };
+  document.getElementById('drillSetup').classList.add('hidden');
+  document.getElementById('drillResults').classList.add('hidden');
+  document.getElementById('drillActive').classList.remove('hidden');
+  document.getElementById('qTotal').textContent = pool.length;
+  showQuestion();
+});
+
+// ---------- DRILL ENGINE ----------
+function showQuestion(){
+  clearInterval(drill.timer);
+  drill.phase = 'first';
+  const card = drill.queue[drill.idx];
+  document.getElementById('qNum').textContent = drill.idx+1;
+  document.getElementById('qDomainTag').textContent = 'DOMAIN ' + card.d + (card.pr==='high' ? ' • HIGH PRIORITY' : '');
+  document.getElementById('promptBox').textContent = card.p;
+  document.getElementById('feedbackBox').className = 'feedback';
+  document.getElementById('feedbackBox').textContent = '';
+  document.getElementById('hintBox').className = 'feedback hint';
+  document.getElementById('hintBox').textContent = '';
+
+  const isTF = card.t==='tf';
+  const isMC = !isTF && drill.mcMode;
+  document.getElementById('typeInputArea').classList.toggle('hidden', isTF || isMC);
+  document.getElementById('mcInputArea').classList.toggle('hidden', !isMC);
+  document.getElementById('tfInputArea').classList.toggle('hidden', !isTF);
+  if(!isTF && !isMC){
+    const inp = document.getElementById('answerInput');
+    inp.value=''; inp.disabled=false;
+    setTimeout(()=>inp.focus(), 30);
+  }
+  if(isMC){ renderMCOptions(card); }
+
+  drill.timeLeft = drill.timerSec;
+  updateTimerBar();
+  drill.timer = setInterval(()=>{
+    drill.timeLeft--;
+    updateTimerBar();
+    if(drill.timeLeft<=0){
+      clearInterval(drill.timer);
+      handleAnswer(null, true); // timeout
+    }
+  },1000);
+}
+
+function updateTimerBar(){
+  const maxSec = drill.phase==='second' ? drill.timerSecActive : drill.timerSec;
+  const pct = Math.max(0,(drill.timeLeft/maxSec)*100);
+  const fill = document.getElementById('timerFill');
+  fill.style.width = pct+'%';
+  fill.classList.toggle('warn', pct<=50 && pct>25);
+  fill.classList.toggle('danger', pct<=25);
+}
+
+function getDistractors(card, n){
+  const pool = allCards().filter(c=>c.t==='type' && norm(c.a)!==norm(card.a));
+  const sameDomain = shuffle(pool.filter(c=>c.d===card.d));
+  const seen = new Set([norm(card.a)]);
+  const result = [];
+  sameDomain.forEach(c=>{
+    const nn = norm(c.a);
+    if(result.length<n && !seen.has(nn)){ seen.add(nn); result.push(c.a); }
+  });
+  if(result.length<n){
+    shuffle(pool).forEach(c=>{
+      const nn = norm(c.a);
+      if(result.length<n && !seen.has(nn)){ seen.add(nn); result.push(c.a); }
+    });
+  }
+  return result;
+}
+
+function renderMCOptions(card){
+  const mcArea = document.getElementById('mcInputArea');
+  mcArea.innerHTML='';
+  const options = shuffle([card.a].concat(getDistractors(card,3)));
+  options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className='btn'; b.style.width='100%'; b.style.textAlign='left';
+    b.textContent = opt;
+    b.addEventListener('click', ()=>{
+      Array.from(mcArea.children).forEach(x=>x.disabled=true);
+      handleAnswer(opt, false);
+    });
+    mcArea.appendChild(b);
+  });
+}
+
+function advance(){
+  drill.idx++;
+  if(drill.idx >= drill.queue.length){ finishDrill(); }
+  else { showQuestion(); }
+}
+
+function handleAnswer(given, timedOut){
+  clearInterval(drill.timer);
+  const card = drill.queue[drill.idx];
+  const correct = timedOut ? false : checkAnswer(card, given);
+  const fb = document.getElementById('feedbackBox');
+  const hintBox = document.getElementById('hintBox');
+  const inp = document.getElementById('answerInput');
+
+  if(drill.phase==='first'){
+    if(correct){
+      fb.className = 'feedback show correct';
+      state.totalAnswered++; state.totalCorrect++; drill.roundCorrect++;
+      state.streak++;
+      if(state.streak>state.best) state.best = state.streak;
+      const gained = 10 + Math.min(state.streak*2, 20);
+      state.points += gained;
+      fb.innerHTML = `<b>Correct.</b> +${gained} pts - streak ${state.streak}`;
+      renderStats(); saveProgress();
+      if(inp) inp.disabled = true;
+      setTimeout(advance, 900);
+    } else {
+      state.streak = 0;
+      renderStats(); saveProgress();
+      drill.missed.push(card); // flagged for review regardless of what happens on the retry
+      drill.phase = 'second';
+      hintBox.className = 'feedback hint show';
+      hintBox.innerHTML = (timedOut ? "<b>Time's up - here's a hint:</b> " : "<b>Not quite - here's a hint:</b> ") + generateHint(card);
+      const secondSec = Math.max(10, Math.floor(drill.timerSec/2));
+      drill.timeLeft = secondSec; drill.timerSecActive = secondSec;
+      updateTimerBar();
+      if(card.t!=='tf' && inp){ inp.value=''; inp.disabled=false; setTimeout(()=>inp.focus(),30); }
+      if(drill.mcMode && card.t!=='tf'){
+        Array.from(document.getElementById('mcInputArea').children).forEach(b=>b.disabled=false);
+      }
+      drill.timer = setInterval(()=>{
+        drill.timeLeft--;
+        updateTimerBar();
+        if(drill.timeLeft<=0){ clearInterval(drill.timer); handleAnswer(null, true); }
+      },1000);
+    }
+  } else {
+    // second attempt - final outcome either way, kept educational
+    if(correct){
+      fb.className = 'feedback show correct';
+      state.totalAnswered++; state.totalCorrect++; drill.roundCorrect++;
+      state.points += 5;
+      fb.innerHTML = `<b>Correct on the second try.</b> +5 pts - saved to your review deck since it needed a hint.`;
+    } else {
+      const correctDisplay = card.t==='tf' ? (card.a?'True':'False') : card.a;
+      fb.className = 'feedback show incorrect';
+      state.totalAnswered++;
+      fb.innerHTML = `Correct answer: <b>${correctDisplay}</b>. Worth another look: ${card.p}`;
+    }
+    renderStats(); saveProgress();
+    if(inp) inp.disabled = true;
+    setTimeout(advance, correct ? 1400 : 2600);
+  }
+}
+
+document.getElementById('submitAnswerBtn').addEventListener('click', ()=>{
+  handleAnswer(document.getElementById('answerInput').value, false);
+});
+document.getElementById('answerInput').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !document.getElementById('answerInput').disabled){
+    handleAnswer(document.getElementById('answerInput').value, false);
+  }
+});
+document.getElementById('trueBtn').addEventListener('click', ()=>handleAnswer(true, false));
+document.getElementById('falseBtn').addEventListener('click', ()=>handleAnswer(false, false));
+document.getElementById('quitDrillBtn').addEventListener('click', ()=>{
+  if(confirm('End this drill now? Your progress so far will still be scored.')){
+    finishDrill();
+  }
+});
+
+function finishDrill(){
+  clearInterval(drill.timer);
+  document.getElementById('drillActive').classList.add('hidden');
+  document.getElementById('drillResults').classList.remove('hidden');
+  const total = drill.idx; // # of questions actually answered so far, whether finished naturally or quit early
+  document.getElementById('resultsSummary').textContent = total===0
+    ? 'Drill ended before answering any questions.'
+    : `${drill.roundCorrect}/${total} correct this round. Best streak this session: ${state.best}.`;
+
+  const list = document.getElementById('missedList');
+  list.innerHTML='';
+  if(drill.missed.length===0){
+    list.innerHTML = '<p class="empty-note">No misses - clean round.</p>';
+  } else {
+    drill.missed.forEach(c=>{
+      const div = document.createElement('div');
+      div.className='miss-item';
+      div.innerHTML = `<div class="mp">${c.p}</div><div class="ma">Answer: <b>${c.t==='tf'?(c.a?'True':'False'):c.a}</b></div>`;
+      list.appendChild(div);
+    });
+  }
+}
+
+document.getElementById('playAgainBtn').addEventListener('click', ()=>{
+  document.getElementById('drillResults').classList.add('hidden');
+  document.getElementById('drillSetup').classList.remove('hidden');
+  renderDomainGrid();
+});
+
+document.getElementById('addMissedToReviewBtn').addEventListener('click', async ()=>{
+  if(drill.missed.length===0){ toast('Nothing to add.'); return; }
+  drill.missed.forEach(c=>{
+    const exists = state.reviewDeck.some(r=>r.p===c.p);
+    if(!exists) state.reviewDeck.push({id:c.id||('r'+Date.now()+Math.random().toString(36).slice(2)),d:c.d,t:c.t,p:c.p,a:c.a,alt:c.alt||[]});
+  });
+  await saveReview();
+  renderManager();
+  toast('Added to Review Deck.');
+});
+
+document.getElementById('exportMissedBtn').addEventListener('click', ()=>{
+  downloadTSV(drill.missed.map(c=>[c.p, c.t==='tf'?(c.a?'True':'False'):c.a]), 'secplus-missed.txt');
+});
+
+// ---------- ACRONYM DRILL ----------
+function normLoose(s){ return String(s).toLowerCase().replace(/[^a-z0-9]/g,''); }
+
+let acroDrill = {
+  active:false, pool:[], targetCount:0, masteredIds:new Set(), missStreak:{},
+  direction:'mixed', timerSec:20, timeLeft:0, timer:null,
+  currentCard:null, currentQType:null, totalAttempts:0, correctCount:0, roundFlagged:[]
+};
+
+document.getElementById('acroCountSelect').addEventListener('change', (e)=>{
+  document.getElementById('acroCustomCountInput').classList.toggle('hidden', e.target.value!=='custom');
+});
+
+document.getElementById('startAcroBtn').addEventListener('click', ()=>{
+  const direction = document.getElementById('acroDirection').value;
+  const timerSec = parseInt(document.getElementById('acroTimerSelect').value);
+  const countRaw = document.getElementById('acroCountSelect').value;
+  let count;
+  if(countRaw==='custom'){
+    count = parseInt(document.getElementById('acroCustomCountInput').value);
+    if(!count || count<1){ document.getElementById('acroSetupNote').textContent='Enter a valid custom number.'; return; }
+  } else {
+    count = parseInt(countRaw);
+  }
+  const selected = shuffle(ACRONYMS).slice(0, Math.min(count, ACRONYMS.length));
+  acroDrill = {
+    active:true, pool: selected.slice(), targetCount: selected.length,
+    masteredIds: new Set(), missStreak:{}, direction, timerSec, timeLeft:timerSec, timer:null,
+    currentCard:null, currentQType:null, totalAttempts:0, correctCount:0, roundFlagged:[]
+  };
+  document.getElementById('acroSetup').classList.add('hidden');
+  document.getElementById('acroResults').classList.add('hidden');
+  document.getElementById('acroActive').classList.remove('hidden');
+  document.getElementById('acroTotalNum').textContent = acroDrill.targetCount;
+  showAcroQuestion();
+});
+
+function pickAcroQType(){
+  if(acroDrill.direction==='atf') return 'atf';
+  if(acroDrill.direction==='fta') return 'fta';
+  return Math.random()<0.5 ? 'atf' : 'fta';
+}
+
+function showAcroQuestion(){
+  clearInterval(acroDrill.timer);
+  if(acroDrill.pool.length===0){ finishAcroDrill(); return; }
+  const idx = Math.floor(Math.random()*acroDrill.pool.length);
+  const card = acroDrill.pool[idx];
+  acroDrill.pool.splice(idx,1);
+  acroDrill.currentCard = card;
+  const qType = pickAcroQType();
+  acroDrill.currentQType = qType;
+  document.getElementById('acroMasteredNum').textContent = acroDrill.masteredIds.size;
+  document.getElementById('acroQTag').textContent = qType==='atf' ? 'ACRONYM → FULL TERM' : 'FULL TERM → ACRONYM';
+  document.getElementById('acroPromptBox').textContent = qType==='atf' ? card.a : card.f;
+  const fb = document.getElementById('acroFeedbackBox');
+  fb.className = 'feedback'; fb.textContent = '';
+  const inp = document.getElementById('acroAnswerInput');
+  inp.value=''; inp.disabled=false;
+  setTimeout(()=>inp.focus(), 30);
+  acroDrill.timeLeft = acroDrill.timerSec;
+  updateAcroTimerBar();
+  acroDrill.timer = setInterval(()=>{
+    acroDrill.timeLeft--;
+    updateAcroTimerBar();
+    if(acroDrill.timeLeft<=0){ clearInterval(acroDrill.timer); handleAcroAnswer(null, true); }
+  },1000);
+}
+
+function updateAcroTimerBar(){
+  const pct = Math.max(0,(acroDrill.timeLeft/acroDrill.timerSec)*100);
+  const fill = document.getElementById('acroTimerFill');
+  fill.style.width = pct+'%';
+  fill.classList.toggle('warn', pct<=50 && pct>25);
+  fill.classList.toggle('danger', pct<=25);
+}
+
+async function handleAcroAnswer(given, timedOut){
+  clearInterval(acroDrill.timer);
+  const card = acroDrill.currentCard;
+  const qType = acroDrill.currentQType;
+  const expected = qType==='atf' ? card.f : card.a;
+  const correct = timedOut ? false : (normLoose(given)===normLoose(expected));
+  const fb = document.getElementById('acroFeedbackBox');
+  const inp = document.getElementById('acroAnswerInput');
+  acroDrill.totalAttempts++;
+  inp.disabled = true;
+
+  if(correct){
+    acroDrill.correctCount++;
+    acroDrill.masteredIds.add(card.id);
+    acroDrill.missStreak[card.id] = 0;
+    fb.className = 'feedback show correct';
+    fb.innerHTML = `<b>Correct!</b> ${card.a} = ${card.f}`;
+    setTimeout(()=>{
+      if(acroDrill.masteredIds.size >= acroDrill.targetCount){ finishAcroDrill(); }
+      else { showAcroQuestion(); }
+    }, 900);
+  } else {
+    acroDrill.missStreak[card.id] = (acroDrill.missStreak[card.id]||0) + 1;
+    fb.className = 'feedback show incorrect';
+    fb.innerHTML = (timedOut ? "<b>Time's up.</b> " : "<b>Not quite.</b> ") + `${card.a} = ${card.f}`;
+    acroDrill.pool.push(card); // requeue - doesn't count as mastered
+    if(acroDrill.missStreak[card.id] >= 3 && !acroDrill.roundFlagged.some(c=>c.id===card.id)){
+      acroDrill.roundFlagged.push(card);
+      await addToCommonlyMissed(card);
+    }
+    setTimeout(()=>{ showAcroQuestion(); }, 1700);
+  }
+}
+
+document.getElementById('acroSubmitBtn').addEventListener('click', ()=>{
+  handleAcroAnswer(document.getElementById('acroAnswerInput').value, false);
+});
+document.getElementById('acroAnswerInput').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !document.getElementById('acroAnswerInput').disabled){
+    handleAcroAnswer(document.getElementById('acroAnswerInput').value, false);
+  }
+});
+document.getElementById('acroQuitBtn').addEventListener('click', ()=>{
+  if(confirm('End this acronym drill now? Progress so far will still be scored.')){
+    finishAcroDrill();
+  }
+});
+
+function finishAcroDrill(){
+  clearInterval(acroDrill.timer);
+  document.getElementById('acroActive').classList.add('hidden');
+  document.getElementById('acroResults').classList.remove('hidden');
+  const acc = acroDrill.totalAttempts ? Math.round(100*acroDrill.correctCount/acroDrill.totalAttempts)+'%' : '-';
+  document.getElementById('acroResultsSummary').textContent =
+    `Mastered ${acroDrill.masteredIds.size}/${acroDrill.targetCount} acronyms across ${acroDrill.totalAttempts} attempts (${acc} first-look accuracy).`;
+  const list = document.getElementById('acroRoundMissedList');
+  list.innerHTML='';
+  if(acroDrill.roundFlagged.length===0){
+    list.innerHTML = '<p class="empty-note">No acronym missed 3 times in a row this round - clean run!</p>';
+  } else {
+    acroDrill.roundFlagged.forEach(c=>{
+      const div = document.createElement('div');
+      div.className='miss-item';
+      div.innerHTML = `<div class="mp"><b>${c.a}</b></div><div class="ma">${c.f}</div>`;
+      list.appendChild(div);
+    });
+  }
+  renderAcroMissedList();
+}
+
+document.getElementById('acroPlayAgainBtn').addEventListener('click', ()=>{
+  document.getElementById('acroResults').classList.add('hidden');
+  document.getElementById('acroSetup').classList.remove('hidden');
+});
+
+// ---------- ACRONYM COMMONLY MISSED (persists across sessions) ----------
+async function addToCommonlyMissed(card){
+  if(!state.acroMissedIds.includes(card.id)){
+    state.acroMissedIds.push(card.id);
+    await saveAcroMissed();
+  }
+  renderAcroMissedList();
+}
+function renderAcroMissedList(){
+  const list = document.getElementById('acroMissedList');
+  const countEl = document.getElementById('acroMissedCount');
+  if(!list || !countEl) return;
+  countEl.textContent = `(${state.acroMissedIds.length})`;
+  list.innerHTML='';
+  if(state.acroMissedIds.length===0){
+    list.innerHTML = '<p class="empty-note">No commonly-missed acronyms flagged yet.</p>';
+    return;
+  }
+  state.acroMissedIds.slice().reverse().forEach(id=>{
+    const card = ACRONYMS_BY_ID[id];
+    if(!card) return;
+    const div = document.createElement('div');
+    div.className='miss-item';
+    div.innerHTML = `<div class="mp"><b>${card.a}</b></div><div class="ma">${card.f}</div>`;
+    list.appendChild(div);
+  });
+}
+document.getElementById('exportAcroMissedBtn').addEventListener('click', ()=>{
+  if(state.acroMissedIds.length===0){ toast('Nothing to export yet.'); return; }
+  const rows = state.acroMissedIds.map(id=>{ const c=ACRONYMS_BY_ID[id]; return [c.a, c.f]; });
+  downloadTSV(rows, 'secplus-acronyms-commonly-missed.txt');
+});
+document.getElementById('clearAcroMissedBtn').addEventListener('click', async ()=>{
+  if(state.acroMissedIds.length===0){ toast('Already empty.'); return; }
+  if(!confirm('Clear the entire commonly-missed acronym list?')) return;
+  state.acroMissedIds = [];
+  await saveAcroMissed();
+  renderAcroMissedList();
+  toast('Commonly-missed list cleared.');
+});
+
+// ---------- CARD MANAGER ----------
+function renderManager(){
+  renderDomainGrid();
+  const custList = document.getElementById('customList');
+  custList.innerHTML='';
+  document.getElementById('customCount').textContent = `(${state.custom.length})`;
+  if(state.custom.length===0){ custList.innerHTML = '<p class="empty-note">No custom cards yet. Add or import some above.</p>'; }
+  state.custom.slice().reverse().forEach(c=>{
+    const row = document.createElement('div');
+    row.className='card-row';
+    row.innerHTML = `<div class="cinfo">
+        <div class="cfront">${c.p}</div>
+        <div class="cback">${c.t==='tf'?(c.a?'True':'False'):c.a}</div>
+        <div class="ctag">Domain ${c.d} • ${c.t==='tf'?'True/False':'Type'} • ${c.pr==='high'?'High priority':'Medium priority'}</div>
+      </div>
+      <button class="btn small danger" data-id="${c.id}">Delete</button>`;
+    row.querySelector('button').addEventListener('click', async ()=>{
+      state.custom = state.custom.filter(x=>x.id!==c.id);
+      await saveCustom(); renderManager();
+    });
+    custList.appendChild(row);
+  });
+
+  const revList = document.getElementById('reviewList');
+  revList.innerHTML='';
+  document.getElementById('reviewCount').textContent = `(${state.reviewDeck.length})`;
+  if(state.reviewDeck.length===0){ revList.innerHTML = '<p class="empty-note">No missed cards saved yet.</p>'; }
+  state.reviewDeck.slice().reverse().forEach((c,i)=>{
+    const row = document.createElement('div');
+    row.className='card-row';
+    row.innerHTML = `<div class="cinfo">
+        <div class="cfront">${c.p}</div>
+        <div class="cback">${c.t==='tf'?(c.a?'True':'False'):c.a}</div>
+        <div class="ctag">Domain ${c.d}</div>
+      </div>`;
+    revList.appendChild(row);
+  });
+
+  // export domain checkboxes
+  const expGrid = document.getElementById('exportDomainChecks');
+  expGrid.innerHTML='';
+  Object.keys(DOMAINS).forEach(d=>{
+    const wrap = document.createElement('label');
+    wrap.className='checkbox-line';
+    wrap.innerHTML = `<input type="checkbox" class="expDomain" value="${d}" checked> D${d}`;
+    expGrid.appendChild(wrap);
+  });
+}
+
+document.getElementById('addCardBtn').addEventListener('click', async ()=>{
+  const front = document.getElementById('newFront').value.trim();
+  const back = document.getElementById('newBack').value.trim();
+  const domain = parseInt(document.getElementById('newDomain').value);
+  const type = document.getElementById('newType').value;
+  const pr = document.getElementById('newPriority').value;
+  if(!front || !back){ toast('Fill in both front and back.'); return; }
+  let answer = back;
+  if(type==='tf'){
+    const b = back.trim().toLowerCase();
+    if(b!=='true' && b!=='false'){ toast("For True/False cards, back must be 'True' or 'False'."); return; }
+    answer = (b==='true');
+  }
+  state.custom.push({id:'c'+Date.now()+Math.random().toString(36).slice(2), d:domain, t:type, p:front, a:answer, alt:[], pr:pr, src:'custom'});
+  await saveCustom();
+  document.getElementById('newFront').value='';
+  document.getElementById('newBack').value='';
+  renderManager();
+  toast('Card added.');
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const domain = parseInt(document.getElementById('importDomain').value);
+  const reader = new FileReader();
+  reader.onload = async (ev)=>{
+    const text = ev.target.result;
+    const lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
+    let added = 0;
+    lines.forEach(line=>{
+      let parts;
+      if(line.includes('\t')) parts = line.split('\t');
+      else {
+        const idx = line.indexOf(',');
+        parts = idx>-1 ? [line.slice(0,idx), line.slice(idx+1)] : [line];
+      }
+      if(parts.length<2) return;
+      const front = parts[0].trim();
+      const back = parts[1].trim();
+      if(!front || !back) return;
+      let type='type', answer=back;
+      const b = back.toLowerCase();
+      if(b==='true'||b==='false'){ type='tf'; answer=(b==='true'); }
+      state.custom.push({id:'c'+Date.now()+Math.random().toString(36).slice(2)+added, d:domain, t:type, p:front, a:answer, alt:[], pr:'med', src:'custom'});
+      added++;
+    });
+    await saveCustom();
+    renderManager();
+    toast(`Imported ${added} card(s).`);
+    document.getElementById('importFile').value='';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const domains = Array.from(document.querySelectorAll('.expDomain:checked')).map(i=>parseInt(i.value));
+  const incBuiltin = document.getElementById('expBuiltin').checked;
+  const incCustom = document.getElementById('expCustom').checked;
+  let pool = [];
+  if(incBuiltin) pool = pool.concat(BUILTIN.filter(c=>domains.includes(c.d)));
+  if(incCustom) pool = pool.concat(state.custom.filter(c=>domains.includes(c.d)));
+  if(pool.length===0){ toast('Nothing matches that selection.'); return; }
+  downloadTSV(pool.map(c=>[c.p, c.t==='tf'?(c.a?'True':'False'):c.a]), 'secplus-export.txt');
+});
+
+document.getElementById('exportReviewBtn').addEventListener('click', ()=>{
+  if(state.reviewDeck.length===0){ toast('Review deck is empty.'); return; }
+  downloadTSV(state.reviewDeck.map(c=>[c.p, c.t==='tf'?(c.a?'True':'False'):c.a]), 'secplus-review-deck.txt');
+});
+
+document.getElementById('clearReviewBtn').addEventListener('click', async ()=>{
+  if(!confirm('Clear the entire review deck?')) return;
+  state.reviewDeck = [];
+  await saveReview();
+  renderManager();
+  toast('Review deck cleared.');
+});
+
+function downloadTSV(rows, filename){
+  const content = rows.map(r=>r.join('\t')).join('\n');
+  const blob = new Blob([content], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ---------- FLASHCARD STUDY MODE ----------
+let fcState = { queue:[], idx:0, reverse:false };
+
+function renderFlashcardSetup(){
+  const grid = document.getElementById('fcDomainGrid');
+  grid.innerHTML='';
+  Object.keys(DOMAINS).forEach(dNum=>{
+    const d = parseInt(dNum);
+    const builtinCount = BUILTIN.filter(c=>c.d===d).length;
+    const customCount = state.custom.filter(c=>c.d===d).length;
+    const total = builtinCount + customCount;
+    const row = document.createElement('label');
+    row.className = 'domain-row';
+    row.innerHTML = `
+      <input type="checkbox" value="${d}" checked>
+      <div class="dlabel">
+        <span class="dname">${d<=5 ? 'Domain '+d+': ' : ''}${DOMAINS[d].name}</span>
+        <span class="dmeta">${d<=5 ? DOMAINS[d].weight+' of exam' : DOMAINS[d].weight} ${total===0 ? '- no cards yet' : ''}</span>
+      </div>
+      <span class="dcount">${total}</span>
+    `;
+    grid.appendChild(row);
+  });
+}
+
+document.getElementById('fcStartBtn').addEventListener('click', ()=>{
+  const checked = Array.from(document.querySelectorAll('#fcDomainGrid input:checked')).map(i=>parseInt(i.value));
+  if(checked.length===0){ toast('Select at least one domain.'); return; }
+  const source = document.getElementById('fcSourceSelect').value;
+  const confFilter = document.getElementById('fcConfidenceSelect').value;
+  const includeReview = document.getElementById('fcIncludeReview').checked;
+  const reviewOnly = document.getElementById('fcReviewOnly').checked;
+  const reverse = document.getElementById('fcReverseMode').checked;
+
+  let pool = [];
+  if(reviewOnly){
+    pool = state.reviewDeck.filter(c=>checked.includes(c.d));
+  } else {
+    pool = cardsForDomains(checked, source);
+    if(includeReview) pool = pool.concat(state.reviewDeck.filter(c=>checked.includes(c.d)));
+  }
+
+  if(confFilter!=='all'){
+    const max = confFilter==='le3' ? 3 : 2;
+    pool = pool.filter(c=>{
+      const r = state.confidence[c.id];
+      return !r || r<=max;
+    });
+  }
+
+  if(pool.length===0){ toast('No cards match that selection.'); return; }
+  fcState = { queue: shuffle(pool), idx:0, reverse:reverse };
+  document.getElementById('fcSetup').classList.add('hidden');
+  document.getElementById('fcStudy').classList.remove('hidden');
+  document.getElementById('fcTotal').textContent = fcState.queue.length;
+  renderFlashcard();
+});
+
+function renderFlashcard(){
+  const card = fcState.queue[fcState.idx];
+  document.getElementById('fcNum').textContent = fcState.idx+1;
+  document.getElementById('fcDomainTag').textContent = 'DOMAIN ' + card.d + (card.pr==='high' ? ' • HIGH PRIORITY' : '');
+
+  let frontText, backText;
+  if(card.t==='tf'){
+    frontText = fcState.reverse ? (card.a ? 'True' : 'False') : card.p;
+    backText = fcState.reverse ? card.p : (card.a ? 'True' : 'False');
+  } else {
+    frontText = fcState.reverse ? card.a : card.p;
+    backText = fcState.reverse ? card.p : card.a;
+  }
+  document.getElementById('fcFront').textContent = frontText;
+  document.getElementById('fcBack').textContent = backText;
+  document.getElementById('fcInner').classList.remove('flipped');
+
+  const confRow = document.getElementById('fcConfidenceRow');
+  confRow.innerHTML='';
+  confRow.classList.add('hidden');
+  const current = state.confidence[card.id];
+  for(let i=1;i<=5;i++){
+    const b = document.createElement('button');
+    b.className = 'conf-btn' + (current===i ? ' active' : '');
+    b.textContent = i;
+    b.addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      state.confidence[card.id] = i;
+      await saveConfidence();
+      Array.from(confRow.children).forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      toast('Rated ' + i + '/5');
+      setTimeout(()=>{ if(fcState.idx < fcState.queue.length-1){ fcState.idx++; renderFlashcard(); } }, 500);
+    });
+    confRow.appendChild(b);
+  }
+}
+
+document.getElementById('fcInner').addEventListener('click', ()=>{
+  const inner = document.getElementById('fcInner');
+  inner.classList.toggle('flipped');
+  if(inner.classList.contains('flipped')){
+    document.getElementById('fcConfidenceRow').classList.remove('hidden');
+  }
+});
+
+document.getElementById('fcNextBtn').addEventListener('click', ()=>{
+  if(fcState.idx < fcState.queue.length-1){ fcState.idx++; renderFlashcard(); }
+  else { toast('End of deck.'); }
+});
+document.getElementById('fcPrevBtn').addEventListener('click', ()=>{
+  if(fcState.idx > 0){ fcState.idx--; renderFlashcard(); }
+});
+document.getElementById('fcEndBtn').addEventListener('click', ()=>{
+  document.getElementById('fcStudy').classList.add('hidden');
+  document.getElementById('fcSetup').classList.remove('hidden');
+  renderFlashcardSetup();
+});
+
+// ---------- INIT ----------
+loadAll().then(()=>{ renderDomainGrid(); });
+
+})();
+</script>
+</body>
+</html>
